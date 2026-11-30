@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Dataset pulls accept an optional `version` column on release rows and keep it in each clip's
+  metadata.
+
 ## 2.1.0
 
 Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).

@@ -45,7 +45,7 @@ _RELEASE_COLUMNS = {
     "benchmark_set",
     "word_alignments",
 }
-_OPTIONAL_RELEASE_COLUMNS = {"audio_ch1", "audio_ch2", "speaker1_id", "speaker2_id"}
+_OPTIONAL_RELEASE_COLUMNS = {"audio_ch1", "audio_ch2", "speaker1_id", "speaker2_id", "version"}
 DatasetFormat = Literal["auto", "release", "manifest"]
 
 
@@ -282,7 +282,7 @@ def _validate_release_row(row: object, table: str, index: int) -> dict[str, Any]
         )
     if not isinstance(language, str) or not language:
         raise ValueError(f"{table} row {index} has an invalid language")
-    for field in ("speaker1_id", "speaker2_id"):
+    for field in ("speaker1_id", "speaker2_id", "version"):
         value = row.get(field)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise ValueError(f"{table} row {index} has an invalid {field}")

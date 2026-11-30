@@ -297,6 +297,22 @@ def test_release_rows_accept_safe_sample_id():
     assert validated["sample_id"] == "8656cddd-a0d3-5348-931d-ace4c8614292"
 
 
+@pytest.mark.parametrize("version", [None, "v1", "v2"])
+def test_release_rows_accept_an_optional_version(version):
+    row = _release_row()
+    if version is not None:
+        row["version"] = version
+    validated = huggingface._validate_release_row(row, "data/ar/ar.parquet", 0)
+    assert validated.get("version") == version
+
+
+def test_release_rows_reject_a_blank_version():
+    row = _release_row()
+    row["version"] = " "
+    with pytest.raises(ValueError, match="invalid version"):
+        huggingface._validate_release_row(row, "data/ar/ar.parquet", 0)
+
+
 def test_all_release_sample_ids_are_checked_before_output_is_created(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     table = tmp_path / "ar.parquet"
     table.write_bytes(b"parquet-fixture")
