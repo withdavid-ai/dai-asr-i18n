@@ -4,6 +4,9 @@
 
 - Dataset pulls accept an optional `version` column on release rows and keep it in each clip's
   metadata.
+- Dataset pulls accept an optional `transcript` column: the scored human transcript per speaker, without
+  timings. When present it is the WER, CER and cpWER reference; DER and timing metrics still use
+  `word_alignments`.
 
 ## 2.1.0
 

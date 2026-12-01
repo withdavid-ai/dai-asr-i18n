@@ -19,6 +19,7 @@ from dai_asr_i18n.datasets.models import (
     AlignedWord,
     AudioAsset,
     BenchmarkClip,
+    TranscriptSegment,
     WordAlignmentSegment,
     huggingface_repo_id,
     safe_relative_path,
@@ -45,7 +46,7 @@ _RELEASE_COLUMNS = {
     "benchmark_set",
     "word_alignments",
 }
-_OPTIONAL_RELEASE_COLUMNS = {"audio_ch1", "audio_ch2", "speaker1_id", "speaker2_id", "version"}
+_OPTIONAL_RELEASE_COLUMNS = {"audio_ch1", "audio_ch2", "speaker1_id", "speaker2_id", "version", "transcript"}
 DatasetFormat = Literal["auto", "release", "manifest"]
 
 
@@ -237,6 +238,17 @@ def _release_alignments(row: dict[str, Any], field: str) -> dict[str, tuple[Word
             )
         )
     return {channel: tuple(segments) for channel, segments in result.items()}
+
+
+def _release_transcript(row: dict[str, Any]) -> tuple[TranscriptSegment, ...]:
+    values = row.get("transcript")
+    if values is None:
+        return ()
+    if not isinstance(values, list):
+        raise ValueError("transcript must be a list")
+    return tuple(
+        TranscriptSegment.from_dict(value, f"transcript[{index}]", {"ch1", "ch2"}) for index, value in enumerate(values)
+    )
 
 
 def _safe_release_sample_id(value: object) -> bool:
@@ -483,6 +495,7 @@ def _pull_release_dataset(
                 "language",
                 "duration_s",
                 "word_alignments",
+                "transcript",
                 "audio_ch1",
                 "audio_ch2",
             }
@@ -494,6 +507,7 @@ def _pull_release_dataset(
             audio={channel: assets[(sample_id, channel)] for channel in ("ch1", "ch2")},
             references={},
             word_alignments=_release_alignments(row, "word_alignments"),
+            transcript=_release_transcript(row),
             metadata=metadata,
         )
         clips.append(BenchmarkClip.from_dict(clip.to_dict()))

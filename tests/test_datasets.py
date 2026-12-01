@@ -313,6 +313,17 @@ def test_release_rows_reject_a_blank_version():
         huggingface._validate_release_row(row, "data/ar/ar.parquet", 0)
 
 
+def test_release_rows_accept_a_transcript_and_reject_unknown_speakers():
+    row = _release_row()
+    row["transcript"] = [{"speaker": 1, "text": "hello"}, {"speaker": 2, "text": "world"}]
+    huggingface._validate_release_row(row, "data/ar/ar.parquet", 0)
+    assert [segment.channel for segment in huggingface._release_transcript(row)] == ["ch1", "ch2"]
+
+    row["transcript"] = [{"speaker": 3, "text": "hello"}]
+    with pytest.raises(ValueError, match="speaker must be a source audio channel number"):
+        huggingface._release_transcript(row)
+
+
 def test_all_release_sample_ids_are_checked_before_output_is_created(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     table = tmp_path / "ar.parquet"
     table.write_bytes(b"parquet-fixture")
@@ -444,6 +455,46 @@ def test_pull_release_tables_maps_two_channel_schema_and_word_timing(tmp_path: P
     )
     assert resumed.clips == 1
     assert [filename for filename in downloads if filename.startswith("audio/")] == audio_downloads
+
+
+def test_pull_release_tables_score_against_the_transcript_when_present(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    remote = tmp_path / "release"
+    table = remote / "data/ar/ar.parquet"
+    table.parent.mkdir(parents=True)
+    table.write_bytes(b"parquet-fixture")
+    row = _release_row()
+    row["transcript"] = [
+        {"speaker": 1, "text": "Hello,"},
+        {"speaker": 2, "text": "Wor-ld!"},
+        {"speaker": 1, "text": "again."},
+    ]
+    for channel in ("ch1", "ch2"):
+        path = remote / f"audio/{row['sample_id']}/{channel}.flac"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sf.write(path, [0.0] * 160, 16000, format="FLAC", subtype="PCM_16")
+
+    class FakeApi:
+        def dataset_info(self, **_: object):
+            return SimpleNamespace(sha=REVISION)
+
+        def list_repo_files(self, **_: object):
+            return ["data/ar/ar.parquet", *[f"audio/{row['sample_id']}/ch{i}.flac" for i in (1, 2)]]
+
+    monkeypatch.setattr(
+        "dai_asr_i18n.datasets.huggingface._hub_api",
+        lambda: (FakeApi, lambda *, filename, **_: str(remote / filename)),
+    )
+    monkeypatch.setattr("dai_asr_i18n.datasets.huggingface._parquet_rows", lambda _: [row])
+    output = tmp_path / "selection"
+
+    pull_dataset(repo_id="example/public-asr", revision=REVISION, output=output, languages=("ar",))
+
+    clip = verify_selection(output).dataset.clips[0]
+    assert clip.reference_text("ch1") == "Hello, again."
+    assert clip.reference_text("ch2") == "Wor-ld!"
+    assert clip.reference_text("mono") == "Hello, Wor-ld! again."
+    assert clip.word_alignments["ch1"][0].words[0].text == "hello"
+    assert "transcript" not in clip.metadata
 
 
 def test_pull_release_tables_supports_future_embedded_audio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
