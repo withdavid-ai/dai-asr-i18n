@@ -7,8 +7,8 @@ it the French and Italian elision.
 - An apostrophe (' or any look-alike the apostrophe step unifies) stays when a letter is on both sides.
   In Korean, Japanese, Chinese and Thai it is deleted unless a Latin letter is on both sides: these
   scripts have no word-internal apostrophe, so it is a quote mark ("만족감'이라고도" becomes "만족감이라고도",
-  "'テスト'です" becomes "テストです"), while a Latin word keeps it ("let's", "mcdonald's", as the
-  transliteration maps spell it). CER, the metric there, ignores spaces.
+  "'テスト'です" becomes "テストです"), while a Latin word keeps it ("let's", "mcdonald's"). CER, the metric
+  there, ignores spaces.
 - A clitic written with a space before its apostrophe is attached first, by its own step before the base
   stage (:func:`attach_spaced_clitics`): in English a contraction ending ("I 'm" becomes "I'm"), in
   French and Italian the apostrophe after an elision particle ("c 'est" becomes "c'est").
@@ -79,7 +79,7 @@ def attach_spaced_clitics(text: str, language: str | None = None) -> str:
 
 
 # Scripts with no word-internal apostrophe: there it is a quote mark, and is deleted, except inside a
-# Latin word ("mcdonald's", which the transliteration maps spell with it).
+# Latin word ("mcdonald's").
 APOSTROPHE_DELETED = frozenset({"ko", "ja", "zh", "th"})
 # An apostrophe next to a letter of the language's script marks a suffix boundary: a space.
 APOSTROPHE_SPACED = frozenset({"hi", "mr", "bn", "ta", "te"})

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dai-asr-i18n"
-version = "2.0.0"
+version = "3.0.0"
 description = "Reproducible multilingual automatic speech recognition benchmarking"
 readme = "README.md"
 requires-python = ">=3.11"

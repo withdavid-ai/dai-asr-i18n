@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0
+
+Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).
+
+- Pair normalization no longer transliterates: a loanword the model writes in another script than the
+  reference (hi, mr, bn, ta, te, ar, ko, ru, ja, th) is no longer rewritten into the reference's spelling,
+  so it now counts as an error.
+- The transliteration maps and their fingerprint in the manifest (`resources.transliteration_maps_sha256`) are
+  removed.
+- Apostrophes against the reference (de, tl, tr) are unchanged and are now the only pair rule.
+
 ## 2.0.0
 
 Scores are not comparable with 1.x: the normalization and scoring policies changed

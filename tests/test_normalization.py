@@ -257,17 +257,17 @@ def test_whisper_baseline_has_explicit_lineage_and_skips_the_benchmark_pipeline(
 
 
 def test_pair_normalization_never_changes_the_reference():
-    pair = normalize_pair("मेरा कंप्यूटर खराब है", "मेरा computer खराब है", "hi")
-    assert pair.reference == normalize("मेरा कंप्यूटर खराब है", "hi")
-    assert pair.hypothesis == "मेरा कंप्यूटर खराब है"
+    pair = normalize_pair("aus'm Haus", "ausm Haus", "de")
+    assert pair.reference == normalize("aus'm Haus", "de")
+    assert pair.hypothesis == "aus'm haus"
     assert [(rewrite.step, rewrite.hypothesis, rewrite.reference) for rewrite in pair.rewrites] == [
-        ("transliteration", ("computer",), ("कंप्यूटर",))
+        ("apostrophe-spacing", ("ausm",), ("aus'm",))
     ]
 
 
 def test_whisper_baseline_pair_normalization_has_no_pair_steps():
-    pair = normalize_pair("मेरा कंप्यूटर", "मेरा computer", "hi", "whisper_baseline")
-    assert pair.hypothesis == normalize("मेरा computer", "hi", "whisper_baseline")
+    pair = normalize_pair("aus'm Haus", "ausm Haus", "de", "whisper_baseline")
+    assert pair.hypothesis == normalize("ausm Haus", "de", "whisper_baseline")
     assert pair.rewrites == ()
 
 
@@ -278,7 +278,7 @@ def test_unknown_profile_is_rejected_instead_of_silently_falling_back():
 
 def test_manifest_versions_normalization_scoring_and_implementation():
     manifest = normalization_manifest(include_opencc_hashes=False)
-    assert manifest["policy"] == "dai-asr-i18n-normalization-v10"
+    assert manifest["policy"] == "dai-asr-i18n-normalization-v11"
     assert manifest["scoring_policy"] == "dai-asr-i18n-offline-scoring-v4"
     assert manifest["metric_policy"]["version"] == "benchmark-primary-v1"
     assert manifest["metric_policy"]["public_metric"]["zh"] == "cer"
@@ -290,6 +290,6 @@ def test_manifest_versions_normalization_scoring_and_implementation():
     assert len(manifest["dai_asr_i18n"]["policy_implementation_sha256"]) == 64
     assert manifest["packages"]["pythainlp"] == "5.3.4"
     assert manifest["packages"]["whisper-normalizer"] == "0.1.12"
-    assert [step["id"] for step in manifest["pair_steps"]] == ["transliteration", "apostrophe-spacing"]
-    assert set(manifest["resources"]) == {"events_sha256", "transliteration_maps_sha256"}
+    assert [step["id"] for step in manifest["pair_steps"]] == ["apostrophe-spacing"]
+    assert set(manifest["resources"]) == {"events_sha256"}
     assert manifest["resource_hashes_included"] is False

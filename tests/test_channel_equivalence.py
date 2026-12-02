@@ -7,18 +7,17 @@ speaker labels; a diarization module returns timed speaker segments under its ow
 the segment that holds its midpoint, and the streams are scored by speaker with the best label assignment.
 
 Given the same recognized words, perfect diarization must give exactly the same edit counts and rate on both
-paths, pair rules (transliteration) included. Turns do not overlap: a word spoken over another speaker cannot
+paths. Turns do not overlap: a word spoken over another speaker cannot
 be attributed from speaker segments alone.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 import pytest
 
-from dai_asr_i18n import aggregate_scores, der, normalize_pair, score_pair, score_speakers
+from dai_asr_i18n import aggregate_scores, der, score_pair, score_speakers
 
 WORD_S = 0.3  # length of one word (one character for Chinese)
 GAP_S = 0.5  # silence between turns
@@ -154,7 +153,7 @@ FRENCH = [
 CASES = [
     pytest.param(ENGLISH, "en", id="en-wer"),
     pytest.param(CHINESE, "zh", id="zh-cer"),
-    pytest.param(HINDI, "hi", id="hi-wer-transliteration-22-turns"),
+    pytest.param(HINDI, "hi", id="hi-wer-22-turns"),
     pytest.param(FRENCH, "fr", id="fr-wer"),
 ]
 
@@ -181,20 +180,6 @@ def test_perfect_diarization_scores_the_same_as_separate_channels(turns, languag
     assert mono.value == separate.value
     assert mono.metric == f"cp{separate.metric}"
     assert set(mono.speaker_assignment) == set(diarization_score.speaker_assignment)
-
-
-def test_transliteration_applies_on_both_paths():
-    """The Hindi case depends on transliteration: without it, every Latin loanword would be an error."""
-
-    conv = conversation(HINDI, "hi")
-    hypothesis_channels = separate_channel_hypotheses(conv)
-    mono = score_speakers(conv.reference, attribute(conv.words, perfect_diarization(conv)), language="hi")
-    latin = re.compile("[a-z]")
-    for speaker, label in mono.speaker_assignment:
-        assert latin.search(hypothesis_channels[speaker])
-        assert normalize_pair(conv.reference[speaker], hypothesis_channels[speaker], "hi").rewrites
-        assert not latin.search(mono.hypothesis_normalized[label])
-    assert mono.counts.numerator == 4  # थोड़ा, the dropped ही and एक, बिलकुल
 
 
 def test_a_misattributed_turn_is_charged():

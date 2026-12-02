@@ -10,16 +10,12 @@ from dai_asr_i18n.normalization.tokens import align, word_tokens
 
 # (language, reference, hypothesis, hypothesis as scored)
 EXAMPLES = [
-    ("hi", "मेरा कंप्यूटर खराब है", "मेरा computer खराब है", "मेरा कंप्यूटर खराब है"),
-    ("hi", "मेरा computer खराब है", "मेरा कंप्यूटर खराब है", "मेरा computer खराब है"),
-    ("bn", "এট লিস্ট একবার", "at least একবার", "এট লিস্ট একবার"),
-    ("ja", "コンピューターが壊れた", "computerが壊れた", "コンピューターが壊れた"),
-    ("ko", "오케이 좋아요", "okay 좋아요", "오케이 좋아요"),
-    ("ru", "это окей", "это okay", "это окей"),
-    # two spellings in one script are a spelling difference, not a script choice
+    # a word written in another script than the reference's is left as the model wrote it
+    ("hi", "मेरा कंप्यूटर खराब है", "मेरा computer खराब है", "मेरा computer खराब है"),
+    ("ja", "コンピューターが壊れた", "computerが壊れた", "computerが壊れた"),
+    ("ru", "это окей", "это okay", "это okay"),
+    # two spellings in one script are a spelling difference
     ("hi", "मेरा कंप्यूटर", "मेरा कम्प्यूटर", "मेरा कम्प्यूटर"),
-    # a reference that never writes the word in the other script leaves the model's word alone
-    ("hi", "मेरा फ़ोन", "मेरा computer", "मेरा computer"),
     # apostrophes: German, Tagalog and Turkish
     ("de", "aus'm Haus", "ausm Haus", "aus'm haus"),
     ("de", "son Tag", "so'n Tag", "son tag"),
@@ -58,10 +54,9 @@ def test_pair_steps_never_add_errors_and_are_idempotent(language, reference, hyp
 @pytest.mark.parametrize(
     "language,reference,hypothesis",
     [
-        ("hi", "मेरा कंप्यूटर खराब है", "मेरा computer खराब है"),
-        ("ja", "ラインのスタンプを買った", "LINEのスタンプを買った"),
-        ("th", "เขาจะมีบริการ ฟรี", "เขาจะมีบริการ free"),
         ("de", "aus'm Haus", "ausm Haus"),
+        ("tl", "sa'yo na", "sayo na"),
+        ("tr", "Türkçe'yi biliyorum", "Türkçeyi biliyorum"),
     ],
 )
 def test_a_rewrite_can_be_read_on_its_own(language, reference, hypothesis):
@@ -74,25 +69,26 @@ def test_a_rewrite_can_be_read_on_its_own(language, reference, hypothesis):
         assert rewrite.hypothesis_tokens()[rewrite.hyp_start : rewrite.hyp_end] == list(rewrite.hypothesis)
     first = pair.rewrites[0]
     assert first.hypothesis_text == normalize(hypothesis, language)
-    assert first.tokenization == ("cjk_character" if language == "ja" else "word")
+    assert first.tokenization == "word"
 
 
 def test_a_rewrite_that_would_add_an_error_is_declined():
     def swap_everything(ref, hyp, ops, language):
         return [Rewrite("swap", "test", 0, len(ref), 0, len(hyp), tuple(ref), tuple(hyp))] if ref and hyp else []
 
-    step = PairStep("swap", swap_everything, name="Swap", description="Copies the whole reference.", anywhere=True)
+    step = PairStep("swap", swap_everything, name="Swap", description="Copies the whole reference.")
     # copying the reference never adds an error, so it is kept
     kept = reconcile("a b c", "a x c", "en", [step])
     assert kept.hypothesis == "a b c"
     assert [rewrite.step for rewrite in kept.rewrites] == ["swap"]
 
-    def copy_the_last_word_first(ref, hyp, ops, language):
-        return [Rewrite("noise", "test", len(ref) - 1, len(ref), 0, 1, (ref[-1],), (hyp[0],))]
+    def copy_over_the_insertion(ref, hyp, ops, language):
+        # "y" is inserted; copying "bcdefgh" over it removes a word error but adds six character errors
+        return [Rewrite("noise", "test", 1, 2, 2, 3, (ref[1],), (hyp[2],))]
 
-    noisy = PairStep("noise", copy_the_last_word_first, name="Noise", description="Copies a word.", anywhere=True)
-    declined = reconcile("a b", "a b", "en", [noisy])
-    assert declined.hypothesis == "a b"
+    noisy = PairStep("noise", copy_over_the_insertion, name="Noise", description="Copies a word.")
+    declined = reconcile("a bcdefgh", "a bcdefgx y", "en", [noisy])
+    assert declined.hypothesis == "a bcdefgx y"
     assert declined.rewrites == ()
     assert [rewrite.step for rewrite in declined.declined] == ["noise"]
 

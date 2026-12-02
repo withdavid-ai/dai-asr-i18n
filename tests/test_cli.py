@@ -61,12 +61,12 @@ def test_normalize_command(capsys):
 
 
 def test_normalize_command_reads_a_hypothesis_against_a_reference(capsys):
-    assert main(["normalize", "मेरा computer", "--language", "hi", "--reference", "मेरा कंप्यूटर"]) == 0
-    assert capsys.readouterr().out.strip() == "मेरा कंप्यूटर"
-    assert main(["normalize", "मेरा computer", "--language", "hi", "--reference", "मेरा कंप्यूटर", "--json"]) == 0
+    assert main(["normalize", "ausm Haus", "--language", "de", "--reference", "aus'm Haus"]) == 0
+    assert capsys.readouterr().out.strip() == "aus'm haus"
+    assert main(["normalize", "ausm Haus", "--language", "de", "--reference", "aus'm Haus", "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
-    assert result["reference"] == result["hypothesis"] == "मेरा कंप्यूटर"
-    assert [rewrite["step"] for rewrite in result["rewrites"]] == ["transliteration"]
+    assert result["reference"] == result["hypothesis"] == "aus'm haus"
+    assert [rewrite["step"] for rewrite in result["rewrites"]] == ["apostrophe-spacing"]
 
 
 def test_score_command_emits_counts(capsys):
