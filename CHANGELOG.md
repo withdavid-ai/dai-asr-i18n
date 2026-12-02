@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.0.0
+## 2.1.0
 
 Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).
 
