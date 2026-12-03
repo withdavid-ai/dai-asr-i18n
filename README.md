@@ -20,13 +20,13 @@ metric:
 
 ```bash
 uv run --locked dai-asr-i18n score \
-  --language hi \
-  --reference "मेरा कंप्यूटर खराब है" \
-  --hypothesis "मेरा computer खराब है"
+  --language de \
+  --reference "Ich geh aus'm Haus" \
+  --hypothesis "Ich geh ausm Haus"
 ```
 
-The hypothesis writes the loanword "computer" in Latin script and the reference writes it in Devanagari.
-The scorer reads the hypothesis against the reference, so the pair scores a WER of 0.
+The hypothesis writes "ausm" and the reference "aus'm": in German the apostrophe is optional. The scorer
+reads the hypothesis against the reference, so the pair scores a WER of 0.
 
 Use the same normalization and scoring policies from Python:
 
@@ -36,11 +36,11 @@ from dai_asr_i18n import normalize, normalize_pair, score_pair
 assert normalize("(laughs) Call me at (02) 8012-3456, OK?", "en") == "call me at 02 8012 3456 ok"
 assert normalize("學習語言", "zh") == "学习语言"
 
-# Both texts go through the whole per-text pipeline (here: the event parenthetical, the native digit ३
-# and the danda), then the pair rules read the hypothesis against the reference.
-pair = normalize_pair("(हँसी) मेरा कंप्यूटर ३ दिन से ख़राब है।", "मेरा computer 3 दिन से ख़राब है", "hi")
-print(pair.reference)  # मेरा कंप्यूटर 3 दिन से ख़राब है
-print(pair.hypothesis)  # मेरा कंप्यूटर 3 दिन से ख़राब है
+# Both texts go through the whole per-text pipeline (here: the event parenthetical and the punctuation),
+# then the pair rules read the hypothesis against the reference.
+pair = normalize_pair("(lacht) Ich geh aus'm Haus, um 9 Uhr.", "ich geh ausm Haus um 9 Uhr", "de")
+print(pair.reference)  # ich geh aus'm haus um 9 uhr
+print(pair.hypothesis)  # ich geh aus'm haus um 9 uhr
 
 result = score_pair("你好世界", "你好世届", language="zh")
 print(result.metric, result.value)  # cer 0.25
@@ -152,16 +152,14 @@ English keeps contractions and fillers as written ("don't", "gonna", "um"), and 
 Whisper does ("twenty-one dollars" → "$21"), except that "oh" is never a zero and "pounds" is not
 currency.
 
-Two rules need both transcripts. Scoring applies them to the hypothesis only, after both texts are
+One rule needs both transcripts. Scoring applies it to the hypothesis only, after both texts are
 normalized:
 
-- **Transliteration** (hi, mr, bn, ta, te, ar, ko, ru, ja, th): a loanword the model writes in one script
-  takes the reference's spelling of it in the other ("computer" → "कंप्यूटर", "জিবিটি" → "gpt"). The
-  classes come from the transliteration maps in
-  [`src/dai_asr_i18n/normalization/resources/transliteration/`](src/dai_asr_i18n/normalization/resources/transliteration/).
-  Two spellings in the same script are never matched: that is a spelling difference, not a script choice.
 - **Apostrophes against the reference** (de, tl, tr): a stretch that differs from the reference only by
   apostrophes ("aus'm" / "ausm", "türkçe'yi" / "türkçeyi") takes the reference's spelling.
+
+A word the model writes in another script than the reference (a loanword such as "computer" against
+"कंप्यूटर") is not matched: it counts as an error.
 
 The reference is never changed, so the denominator is the per-text output. A change that would raise the
 word or character edit distance is not made. `dai-asr-i18n normalize --reference ... --json` shows the changes

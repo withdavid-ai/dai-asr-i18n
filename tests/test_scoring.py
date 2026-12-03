@@ -55,10 +55,10 @@ def test_benchmark_and_whisper_can_be_compared_on_identical_inputs():
 
 
 def test_score_pair_reads_the_hypothesis_against_the_reference():
-    score = score_pair("मेरा कंप्यूटर खराब है", "मेरा computer खराब है", language="hi")
-    assert score.hypothesis_normalized == "मेरा कंप्यूटर खराब है"
+    score = score_pair("aus'm Haus", "ausm Haus", language="de")
+    assert score.hypothesis_normalized == "aus'm haus"
     assert score.counts.numerator == 0
-    assert normalize("मेरा computer खराब है", "hi") == "मेरा computer खराब है"
+    assert normalize("ausm Haus", "de") == "ausm haus"
 
 
 @pytest.mark.parametrize("metric", ["wer", "cer"])
@@ -106,7 +106,7 @@ def test_ser_is_not_fabricated_from_non_vietnamese_whitespace(language):
 
 def test_score_records_policy_lineage():
     score = score_pair("alpha", "alpha", language="en")
-    assert score.normalization_policy == "dai-asr-i18n-normalization-v10"
+    assert score.normalization_policy == "dai-asr-i18n-normalization-v11"
     assert score.metric_policy == METRIC_POLICY_VERSION
     assert score.scoring_policy == SCORING_POLICY_VERSION
 

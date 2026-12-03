@@ -16,10 +16,9 @@ Each step is a pure ``str -> str``. The steps of one stage touch disjoint charac
 order. Normalizing an output again changes nothing.
 
 Scoring then reads each hypothesis against its reference with the :data:`PAIR_STEPS` (see
-:mod:`dai_asr_i18n.normalization.pair`): rules that need both transcripts. Transliteration rewrites a loanword
-into the reference's spelling of it in the other script, and in German, Tagalog and Turkish a difference
-of only apostrophes is settled. They rewrite only the hypothesis, only into a spelling the reference
-writes, and never add an error. See :meth:`DaiAsrI18nNormalizer.normalize_pair`.
+:mod:`dai_asr_i18n.normalization.pair`): rules that need both transcripts. In German, Tagalog and Turkish
+a difference of only apostrophes is settled. A pair step rewrites only the hypothesis, only into a spelling
+the reference writes, and never adds an error. See :meth:`DaiAsrI18nNormalizer.normalize_pair`.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from functools import cache, cached_property, lru_cache
 from typing import Protocol
 
 from dai_asr_i18n.languages import canonical_language
-from dai_asr_i18n.normalization import apostrophe_pairs, characters, parentheses, punctuation, transliteration, zeros
+from dai_asr_i18n.normalization import apostrophe_pairs, characters, parentheses, punctuation, zeros
 from dai_asr_i18n.normalization.base import NormalizedText, TextNormalizer
 from dai_asr_i18n.normalization.cleanup import CJK_SPACE, decode_formatting_escapes, strip_annotations
 from dai_asr_i18n.normalization.english import EnglishBase, english_late
@@ -208,19 +207,6 @@ STEPS: tuple[Step, ...] = (
 # Rules that read the hypothesis against its reference, in this order, after both are normalized. Each
 # step reads what the earlier ones left.
 PAIR_STEPS: tuple[PairStep, ...] = (
-    PairStep(
-        transliteration.STEP,
-        transliteration.transliteration_rewrites,
-        transliteration.LANGUAGES,
-        name="Transliteration",
-        description=(
-            'A model loanword takes the reference\'s spelling of it in the other script ("computer" -> "कंप्यूटर", '
-            '"জিবিটি" -> "gpt"), from the spellings the reference uses anywhere in the text and the '
-            "transliteration maps."
-        ),
-        anywhere=True,
-        tokenization=transliteration.tokenization,
-    ),
     PairStep(
         apostrophe_pairs.STEP,
         apostrophe_pairs.apostrophe_rewrites,

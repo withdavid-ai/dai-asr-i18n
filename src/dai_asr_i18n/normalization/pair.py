@@ -1,16 +1,15 @@
 """Pair steps: rules that settle a difference by reading the hypothesis against its reference.
 
-A per-text step sees one transcript. Some differences cannot be settled that way: a loanword written in
-Latin script by the model and in the host script by the reference is the same word only because the other
-transcript writes it. A pair step reads both normalized transcripts, aligned, and proposes
+A per-text step sees one transcript. Some differences cannot be settled that way: a German "aus'm" in the
+model's transcript and "ausm" in the reference are the same word only because the other transcript writes
+it without the apostrophe. A pair step reads both normalized transcripts, aligned, and proposes
 :class:`Rewrite` objects: replace a hypothesis span with a reference span.
 
 :func:`reconcile` holds these guarantees for every pair step:
 
 - The reference is never changed, so the denominator is exactly the per-text output.
 - A rewrite lies inside one error run, or covers one stretch of the alignment that holds an error, and
-  makes the hypothesis side equal to the reference side. A step marked ``anywhere`` (transliteration)
-  instead copies a spelling the reference writes elsewhere in the text.
+  makes the hypothesis side equal to the reference side.
 - Never more errors, in words or in characters: a step's rewrites are kept together when neither edit
   distance goes up; otherwise they are taken left to right, and one that would raise either is declined
   and recorded. Each step sees the text the earlier steps left.
@@ -24,7 +23,7 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 
 from dai_asr_i18n.languages import canonical_language
-from dai_asr_i18n.normalization.tokens import TOKENIZATIONS, AlignmentOp, align, tokenize, word_tokens
+from dai_asr_i18n.normalization.tokens import AlignmentOp, align, tokenize, word_tokens
 
 # Scripts written without spaces: their tokens are joined back without spaces.
 UNSPACED = frozenset({"ja", "zh"})
@@ -45,12 +44,11 @@ class Rewrite:
     ``reference_text`` is the normalized reference and ``hypothesis_text`` the hypothesis as the step read
     it, before this step's rewrites (after any earlier step's). Both are split with ``tokenization`` (see
     :func:`dai_asr_i18n.normalization.tokens.tokenize`); the positions are end-exclusive indices into those token
-    lists, and ``reference`` and ``hypothesis`` are the tokens at those positions. The guard counts errors
-    on the word tokens whatever tokenization the step reads.
+    lists, and ``reference`` and ``hypothesis`` are the tokens at those positions.
     """
 
     step: str
-    rule: str  # what allowed it, e.g. "loanword computer"
+    rule: str  # what allowed it, e.g. "apostrophes and spaces only"
     ref_start: int
     ref_end: int
     hyp_start: int
@@ -85,12 +83,6 @@ class PairStep:
     languages: frozenset[str] | None = None
     name: str = field(kw_only=True)
     description: str = field(kw_only=True)
-    # True: a rewrite copies a spelling the reference uses anywhere in the text, so it need not lie inside
-    # an error run, and several rewrites may copy the same reference span.
-    anywhere: bool = field(default=False, kw_only=True)
-    # The name of the tokenization the step reads and rewrites in, by language (``TOKENIZATIONS``):
-    # transliteration reads Japanese by character. The guard always counts errors on the word tokens.
-    tokenization: Callable[[str | None], str] = field(default=lambda language: "word", kw_only=True)
 
     def __post_init__(self) -> None:
         if not self.name.strip() or not self.description.strip():
@@ -151,29 +143,27 @@ def _check(
     ref: Sequence[str],
     hyp: Sequence[str],
     ops: Sequence[AlignmentOp],
-    anywhere: bool = False,
 ) -> None:
-    """A rewrite must lie inside one error run, or be one stretch of the alignment holding an error (unless
-    its step copies spellings from anywhere in the reference), and must name the tokens it replaces."""
+    """A rewrite must lie inside one error run, or be one stretch of the alignment holding an error, and
+    must name the tokens it replaces."""
 
-    if not anywhere:
-        ref_positions = set(range(rewrite.ref_start, rewrite.ref_end))
-        hyp_positions = set(range(rewrite.hyp_start, rewrite.hyp_end))
-        in_run = any(ref_positions <= set(r) and hyp_positions <= set(h) for r, h in error_runs(ops))
-        touched = [
-            k
-            for k, op in enumerate(ops)
-            if (op.ref_token is not None and op.ref_index in ref_positions)
-            or (op.hyp_token is not None and op.hyp_index in hyp_positions)
-        ]
-        stretch = ops[touched[0] : touched[-1] + 1] if touched else []
-        is_stretch = (
-            {op.ref_index for op in stretch if op.ref_token is not None} == ref_positions
-            and {op.hyp_index for op in stretch if op.hyp_token is not None} == hyp_positions
-            and any(op.op != "equal" for op in stretch)
-        )
-        if not (in_run or is_stretch):
-            raise ValueError(f"{rewrite.step}: rewrite is outside the alignment's errors: {rewrite}")
+    ref_positions = set(range(rewrite.ref_start, rewrite.ref_end))
+    hyp_positions = set(range(rewrite.hyp_start, rewrite.hyp_end))
+    in_run = any(ref_positions <= set(r) and hyp_positions <= set(h) for r, h in error_runs(ops))
+    touched = [
+        k
+        for k, op in enumerate(ops)
+        if (op.ref_token is not None and op.ref_index in ref_positions)
+        or (op.hyp_token is not None and op.hyp_index in hyp_positions)
+    ]
+    stretch = ops[touched[0] : touched[-1] + 1] if touched else []
+    is_stretch = (
+        {op.ref_index for op in stretch if op.ref_token is not None} == ref_positions
+        and {op.hyp_index for op in stretch if op.hyp_token is not None} == hyp_positions
+        and any(op.op != "equal" for op in stretch)
+    )
+    if not (in_run or is_stretch):
+        raise ValueError(f"{rewrite.step}: rewrite is outside the alignment's errors: {rewrite}")
     if tuple(ref[rewrite.ref_start : rewrite.ref_end]) != rewrite.reference:
         raise ValueError(f"{rewrite.step}: reference span does not match: {rewrite}")
     if tuple(hyp[rewrite.hyp_start : rewrite.hyp_end]) != rewrite.hypothesis:
@@ -187,14 +177,9 @@ class _Text:
     for its span, so everything else stays exactly as written (Thai tokens are not whitespace-delimited).
     """
 
-    def __init__(
-        self,
-        text: str,
-        language: str | None,
-        tokenize: Callable[[str, str | None], list[str]] | None = None,
-    ) -> None:
-        self.text, self.language, self._tokenize = text, language, tokenize or word_tokens
-        self.toks = self._tokenize(text, language)
+    def __init__(self, text: str, language: str | None) -> None:
+        self.text, self.language = text, language
+        self.toks = word_tokens(text, language)
         self.spans = _spans(text, self.toks)
 
     def piece(self, start: int, end: int) -> str:
@@ -207,23 +192,12 @@ class _Text:
             out = list(self.toks)
             for rewrite in sorted(rewrites, key=lambda r: r.hyp_start, reverse=True):
                 out[rewrite.hyp_start : rewrite.hyp_end] = rewrite.reference
-            return _Text(detokenize(out, self.language), self.language, self._tokenize)
+            return _Text(detokenize(out, self.language), self.language)
         text = self.text
         for rewrite in sorted(rewrites, key=lambda r: r.hyp_start, reverse=True):
             start, end = self.spans[rewrite.hyp_start][0], self.spans[rewrite.hyp_end - 1][1]
-            piece = ref.piece(rewrite.ref_start, rewrite.ref_end)
-            # In text written without spaces, a Latin word copied next to another Latin word gets a space,
-            # so the two stay two words ("amazon" + "prime", not "amazonprime").
-            if start > 0 and _latin_edge(text[start - 1]) and _latin_edge(piece[:1]):
-                piece = " " + piece
-            if end < len(text) and _latin_edge(text[end]) and _latin_edge(piece[-1:]):
-                piece = piece + " "
-            text = text[:start] + piece + text[end:]
-        return _Text(text, self.language, self._tokenize)
-
-
-def _latin_edge(char: str) -> bool:
-    return char.isascii() and char.isalnum()
+            text = text[:start] + ref.piece(rewrite.ref_start, rewrite.ref_end) + text[end:]
+        return _Text(text, self.language)
 
 
 def _chars(tokens: Sequence[str]) -> list[str]:
@@ -263,23 +237,20 @@ def reconcile(
     ref_scored = word_tokens(as_scored(reference), language)
 
     def scored(text: _Text) -> tuple[int, int]:
-        """Errors on the word tokens, whatever tokens the step works on."""
+        """Errors on the word tokens of the finished text."""
 
         return _errors(ref_scored, word_tokens(as_scored(text.text), language))
 
     done: list[Rewrite] = []
     declined: list[Rewrite] = []
     for step in active:
-        tokenization = step.tokenization(language)
-        tokenizer = TOKENIZATIONS[tokenization]
-        ref, hyp = _Text(reference, language, tokenizer), _Text(hyp.text, language, tokenizer)
+        ref, hyp = _Text(reference, language), _Text(hyp.text, language)
         ops, _ = align(ref.toks, hyp.toks)
         found = sorted(
             (
                 replace(
                     rewrite,
                     language=language,
-                    tokenization=tokenization,
                     reference_text=ref.text,
                     hypothesis_text=hyp.text,
                 )
@@ -288,10 +259,10 @@ def reconcile(
             key=lambda r: r.hyp_start,
         )
         for first, second in zip(found, found[1:]):
-            if second.hyp_start < first.hyp_end or (not step.anywhere and second.ref_start < first.ref_end):
+            if second.hyp_start < first.hyp_end or second.ref_start < first.ref_end:
                 raise ValueError(f"{step.id}: overlapping rewrites {first} and {second}")
         for rewrite in found:
-            _check(rewrite, ref.toks, hyp.toks, ops, step.anywhere)
+            _check(rewrite, ref.toks, hyp.toks, ops)
         if not found:
             continue
         before = scored(hyp)
