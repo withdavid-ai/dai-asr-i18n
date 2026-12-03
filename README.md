@@ -241,7 +241,10 @@ export HF_DATASET_REVISION="<FULL_40_CHARACTER_COMMIT_SHA>"
 Add `--revision "$HF_DATASET_REVISION"` to the `dataset pull` command to use that version.
 
 The existing dataset format is supported: `word_alignments` contain speaker IDs and
-aligned words with text, start and end times.
+aligned words with text, start and end times. Release rows can also carry a `version` column
+(`v1` or `v2`) and a `transcript` column: the scored human transcript as `{speaker, text}`
+segments without timings. When a clip has `transcript`, it is the reference for WER, CER and
+cpWER; `word_alignments` still supply the timing for DER.
 
 We provide starter code for running inference on Modal in [`deploy/`](deploy/).
 You can also use your own GPUs or infrastructure, as long as your model outputs plug into
@@ -256,7 +259,7 @@ dataset locale; other language hints use the primary language code. The diarizin
 OpenAI model uses its separate `language` parameter. Changed request protocols require
 a new run directory rather than resuming an incompatible run.
 
-Scoring runs automatically on the connector outputs, using the dataset's supplied aligned
+Scoring runs automatically on the connector outputs, using the dataset's supplied
 references. No published hypotheses or precomputed predictions are required.
 
 The runner writes `scores.jsonl` beside its own inference outputs. Physical channels are
@@ -269,8 +272,8 @@ perfect diarization, a mono transcript split by speaker scores exactly as separa
 
 | Metric | Reference / convention |
 |---|---|
-| WER/CER (Vietnamese SER) | Normalized aligned-reference text; language-specific scoring units |
-| cpWER/cpCER/cpSER | Minimum-permutation speaker-attributed mixed-audio text |
+| WER/CER (Vietnamese SER) | Normalized `transcript` text (aligned-reference words when a clip has no `transcript`); language-specific scoring units |
+| cpWER/cpCER/cpSER | Minimum-permutation speaker-attributed mixed-audio text, from `transcript` when present |
 | DER, miss, false alarm, confusion | Reference aligned words merged across gaps ≤0.20 s; overlap included |
 | JER | Same aligned speech regions; no collar |
 | Speaker-count accuracy / MAE | Speaker identities in the aligned references |
