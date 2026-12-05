@@ -23,7 +23,9 @@ from dai_asr_i18n.normalization import (
 from dai_asr_i18n.scoring import aggregate_record_scores, score_pair, score_records
 
 _PROFILES = ("dai_asr_i18n", "whisper_baseline")
-_NORMALIZER_VERSION_HELP = "v2: this release's normalizer (default); v1: the normalizer of release 1.2.0, verbatim"
+_NORMALIZER_VERSION_HELP = (
+    "v2: this release's normalizer (default); v1: the original DAI-ASR-I18N benchmark's normalizer (releases 1.x)"
+)
 _DEFAULT_DATASET_REPO = "davidai-labs/DAI-ASR-I18N"
 _DEFAULT_DATASET_REVISION = "latest"
 

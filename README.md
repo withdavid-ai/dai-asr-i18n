@@ -51,16 +51,17 @@ print(result.to_dict())
 
 Every normalization function (`normalize`, `normalize_with_metadata`, `normalize_pair`, `normalizer_for_language`,
 `normalizer_for_key`, `base_normalizer`, `normalization_manifest`) takes `version="v2"` (the default, this
-release's normalizer) or `version="v1"`, the normalizer of release 1.2.0. No other value is accepted. v1 is
-the per-language cleanup that 2.x keeps as `base_normalizer`, and a test holds its output to 1.2.0's on every
-fixture text in every language. On the command line, use `--normalizer-version v1` with `normalize` and `manifest`.
+release's normalizer) or `version="v1"`, the normalizer the original DAI-ASR-I18N benchmark was scored with.
+No other value is accepted. v1 is the normalizer of every 1.x release, unchanged from the first release (0.5.0)
+through 1.2.0. In 2.x it is the per-language cleanup kept as `base_normalizer`, and a test holds its output to
+1.2.0's on every fixture text in every language. On the command line, use `--normalizer-version v1` with `normalize` and `manifest`.
 
 ```python
 assert normalize("(laughs) Call me at (02) 8012-3456, OK?", "en", version="v1") == "call me at 8012 3456 ok"
 ```
 
 v1 has no pair rules, so `normalize_pair(..., version="v1")` normalizes each side on its own. Results record
-the version, and v1 results carry the 1.2.0 policy ID (`dai-asr-i18n-normalization-v9`). Scoring still uses
+the version, and v1 results carry the original benchmark's policy ID (`dai-asr-i18n-normalization-v9`). Scoring still uses
 v2.
 
 ## Installation

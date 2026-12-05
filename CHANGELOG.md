@@ -3,9 +3,10 @@
 ## Unreleased
 
 - Normalizer versions. Every normalization function takes `version="v2"` (the default, unchanged behavior)
-  or `version="v1"`, the 1.2.0 normalizer; any other value raises `ValueError`. The CLI's `normalize` and
+  or `version="v1"`, the normalizer of the original DAI-ASR-I18N benchmark (every 1.x release, unchanged from
+  the first release through 1.2.0); any other value raises `ValueError`. The CLI's `normalize` and
   `manifest` commands take `--normalizer-version v1|v2`. v1 is `base_normalizer` (the 1.x per-language
-  cleanup that 2.x keeps), reported under the 1.2.0 policy `dai-asr-i18n-normalization-v9`. Its output
+  cleanup that 2.x keeps), reported under the original policy `dai-asr-i18n-normalization-v9`. Its output
   matches 1.2.0 from PyPI on every fixture text in every language (`tests/fixtures/normalizer-v1-golden.json`,
   9,912 cases).
 - `NormalizationResult` and `PairNormalizationResult` gain a `version` field, and the manifest records

@@ -5,8 +5,9 @@
 against its reference. ``whisper_baseline`` is stock Whisper normalization
 for comparison: English for English, Basic for every other language.
 
-Every function here takes ``version``: ``"v2"`` (default) is this release's normalizer, ``"v1"`` is the
-normalizer of release 1.2.0, which is :func:`base_normalizer` (see :mod:`dai_asr_i18n.normalization.versions`).
+Every function here takes ``version``: ``"v2"`` (default) is this release's normalizer, ``"v1"`` is the original
+DAI-ASR-I18N benchmark's normalizer (releases 1.x), which is :func:`base_normalizer`
+(see :mod:`dai_asr_i18n.normalization.versions`).
 """
 
 from __future__ import annotations
@@ -122,7 +123,7 @@ class LanguageNormalizer(TextNormalizer):
 def base_normalizer(language: str | None, *, version: str = DEFAULT_NORMALIZER_VERSION) -> LanguageNormalizer:
     """The language transform with shared cleanup and its own punctuation pass.
 
-    This is the same object under ``v1`` and ``v2``: it is the 1.2.0 benchmark normalizer, and the v2 pipeline
+    This is the same object under ``v1`` and ``v2``: it is the original (1.x) benchmark normalizer, and the v2 pipeline
     builds on its parts.
     """
 
@@ -140,7 +141,7 @@ def normalizer_for_language(
 ) -> TextNormalizer:
     """Resolve a reusable class-based normalizer for a language, profile and normalizer version.
 
-    Under ``v1``, the ``dai_asr_i18n`` profile is :func:`base_normalizer` (the 1.2.0 benchmark normalizer);
+    Under ``v1``, the ``dai_asr_i18n`` profile is :func:`base_normalizer` (the original 1.x benchmark normalizer);
     ``whisper_baseline`` is the same in both versions.
     """
 
