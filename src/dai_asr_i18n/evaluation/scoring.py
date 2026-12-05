@@ -7,6 +7,7 @@ from dai_asr_i18n.evaluation.hypotheses import hypothesis_text_by_speaker, hypot
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.scoring import score_pair, score_speakers
 from dai_asr_i18n.scoring.diarization import der, jer, speaker_count
+from dai_asr_i18n.scoring.empty_reference import sample_metric
 from dai_asr_i18n.scoring.models import EditCounts
 
 
@@ -47,6 +48,15 @@ def score_sample(
             "denominator": counts.denominator,
             "value": counts.error_rate,
         }
+        if key in units:
+            # Both reference speakers are scored, over the clip's length.
+            metrics[key] = sample_metric(
+                metrics[key],
+                lang,
+                key,
+                reference.evaluation_duration_s,
+                speaker_channels=len(reference.text_by_speaker),
+            )
 
     if transcribes:
         if condition == "dual":

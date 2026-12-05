@@ -11,6 +11,11 @@
   9,912 cases).
 - `NormalizationResult` and `PairNormalizationResult` gain a `version` field, and the manifest records
   `normalizer_version`. v2 output is unchanged.
+- A single sample whose reference is empty and whose hypothesis is not gets a headline-metric `value` (WER, or CER for zh, ja, ko and th) of its
+  insertions over `expected_reference_units`: the language's reference speaking rate per speaker channel,
+  measured on the ASRBench public set, times the clip's minutes and the speaker channels scored. Before, the
+  value was 1.0 (`score_sample`) or null (`run`'s dual rows). Numerators, denominators and pooled rates are
+  unchanged; other metrics and cpWER/cpCER/cpSER are unchanged.
 
 ## 2.1.0
 
