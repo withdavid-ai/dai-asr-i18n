@@ -90,3 +90,40 @@ def test_run_scores_apply_it_per_channel_and_to_the_pair(tmp_path):
     dual = next(r for r in rows if r["result"]["condition"] == "dual")["result"]["metrics"]["wer"]
     assert (dual["numerator"], dual["denominator"]) == (4, 0)
     assert dual["value"] == pytest.approx(4 / (2 * EN_WER))
+
+
+def test_the_100_percent_cap_keeps_the_empty_reference_rate_and_caps_it():
+    from dai_asr_i18n.evaluation.connector import _cap_text_metrics
+
+    def capped(insertions, expected):
+        row = {"hits": 0, "substitutions": 0, "deletions": 0, "insertions": insertions}
+        row |= {"numerator": insertions, "denominator": 0, "expected_reference_units": expected}
+        row["value"] = insertions / expected
+        return _cap_text_metrics({"metrics": {"wer": row}})["metrics"]["wer"]
+
+    assert capped(2, EN_WER)["value"] == pytest.approx(2 / EN_WER)
+    assert capped(500, EN_WER)["value"] == 1.0
+    assert capped(500, EN_WER)["numerator_uncapped"] == 500
+    plain = {"hits": 0, "substitutions": 0, "deletions": 0, "insertions": 3, "numerator": 3, "denominator": 0}
+    assert _cap_text_metrics({"metrics": {"wer": {**plain, "value": 1.0}}})["metrics"]["wer"]["value"] == 1.0
+
+
+def test_dual_row_of_two_empty_references_is_capped_at_100_percent(tmp_path):
+    rows_in = []
+    for channel in ("ch1", "ch2"):
+        row = {"hits": 0, "substitutions": 0, "deletions": 0, "insertions": 400, "numerator": 400, "denominator": 0}
+        row |= {"expected_reference_units": EN_WER, "value": 1.0}
+        rows_in.append(
+            {
+                "sample_id": "clip-1",
+                "model": "m",
+                "dataset_revision": "r",
+                "channel": channel,
+                "scores": {"language": "en", "condition": channel, "metrics": {"wer": row}, "unavailable": {}},
+            }
+        )
+    write_run_scores(rows_in, tmp_path)
+    rows = [json.loads(line) for line in (tmp_path / "scores.jsonl").read_text().splitlines()]
+    dual = next(r for r in rows if r["result"]["condition"] == "dual")["result"]["metrics"]["wer"]
+    assert dual["expected_reference_units"] == pytest.approx(2 * EN_WER)
+    assert dual["value"] == 1.0

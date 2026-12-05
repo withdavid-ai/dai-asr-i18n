@@ -15,11 +15,21 @@
   insertions over `expected_reference_units`: the language's reference speaking rate per speaker channel,
   measured on the ASRBench public set, times the clip's minutes and the speaker channels scored. Before, the
   value was 1.0 (`score_sample`) or null (`run`'s dual rows). Numerators, denominators and pooled rates are
-  unchanged; other metrics and cpWER/cpCER/cpSER are unchanged.
+  unchanged; the value is capped at 100% like every text score; other metrics and cpWER/cpCER/cpSER are unchanged.
 - Nemotron 3.5 Transcribe DER, JER and speaker counts use the model's own diarization timeline
   (`provider_meta[*].ctc_timestamps.diarization`) when `provider` is `nemotron_transcribe35` or
   `nemotron_transcribe35_speakers`, as the leaderboard does. Before, they used its word timings and refused
   clips whose word alignment failed. Other models' scores are unchanged.
+- Dataset pulls accept an optional `version` column on release rows and keep it in each clip's
+  metadata.
+- Dataset pulls accept an optional `transcript` column: the scored human transcript per speaker, without
+  timings. When present it is the WER, CER and cpWER reference; DER and timing metrics still use
+  `word_alignments`.
+- `run` scores a failed request as 100% error in WER, CER and cpWER (`track_status: failure_100` in
+  `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
+- Every WER, CER and cpWER score is capped at 100% of its reference length, as the leaderboard does, in
+  `run`, `score` and the library: `numerator` and `value` are capped per track before pooling, and
+  `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
 
 ## 2.1.0
 

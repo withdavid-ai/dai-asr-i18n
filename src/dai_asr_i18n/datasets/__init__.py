@@ -8,6 +8,7 @@ from dai_asr_i18n.datasets.models import (
     BenchmarkClip,
     DatasetSelection,
     ReferenceSegment,
+    TranscriptSegment,
     WordAlignmentSegment,
 )
 from dai_asr_i18n.datasets.source import DatasetSource, DatasetSourceIdentity, PullResult, materialize_dataset
@@ -23,6 +24,7 @@ __all__ = [
     "HuggingFaceDatasetSource",
     "PullResult",
     "ReferenceSegment",
+    "TranscriptSegment",
     "WordAlignmentSegment",
     "VerificationReport",
     "load_selection",

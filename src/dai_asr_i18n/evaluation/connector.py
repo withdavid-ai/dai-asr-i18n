@@ -1,6 +1,7 @@
-"""Score fresh connector responses against the dataset's aligned references."""
+"""Score fresh connector responses against the dataset's references."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
@@ -13,17 +14,18 @@ from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
 from dai_asr_i18n.scoring import score_pair
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
 from dai_asr_i18n.scoring.empty_reference import sample_metric
+from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
 
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
-    """Use only supplied aligned words, including their unchanged timestamps."""
+    """Take text from the supplied transcript when present, else the aligned words; timing always from aligned words."""
     if set(clip.word_alignments) != set(clip.audio):
         raise ValueError("scoring requires aligned references for every source channel")
     texts, timeline, counts, ordered = {}, [], [], []
     for channel, segments in sorted(clip.word_alignments.items()):
         speaker = channel.removeprefix("ch")
         words = [word for segment in segments for word in segment.words]
-        texts[speaker] = " ".join(word.text for word in words)
+        texts[speaker] = clip.reference_text(channel) if clip.transcript else " ".join(word.text for word in words)
         for word in words:
             if word.end_s > clip.audio[channel].duration_s + 0.05:
                 raise ValueError("reference word exceeds channel duration")
@@ -36,7 +38,7 @@ def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
     return BenchmarkReference(
         language=clip.language.split("-")[0],
         text_by_speaker=texts,
-        mixed_text=" ".join(item[3] for item in sorted(ordered)),
+        mixed_text=clip.reference_text("mono") if clip.transcript else " ".join(item[3] for item in sorted(ordered)),
         speaker_count_timeline=tuple(counts),
         forced_timeline=tuple(timeline),
         evaluation_duration_s=max(a.duration_s for a in clip.audio.values()),
@@ -90,6 +92,27 @@ def _blob(
     }
 
 
+TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+
+
+def _cap_text_metrics(result: dict) -> dict:
+    """Cap each track's text error at its reference length (100%), as the leaderboard does.
+
+    A row with an empty reference that already carries the empty-reference rate (``expected_reference_units``,
+    from ``sample_metric``) keeps that rate, capped at 100%, instead of the 100% an empty reference would get.
+    """
+    for name, value in result["metrics"].items():
+        if name in TEXT_METRICS:
+            counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
+            value["numerator_uncapped"] = value["numerator"]
+            value["numerator"] = capped_errors(counts)
+            if "expected_reference_units" in value:
+                value["value"] = min(value["value"], 1.0)
+            else:
+                value["value"] = capped_error_rate(counts)
+    return result
+
+
 def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel: str, model) -> dict:
     """Called immediately after inference; scoring failure never retries inference."""
     reference = reference_from_clip(clip)
@@ -115,7 +138,9 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
                     reference.evaluation_duration_s,
                     speaker_channels=1,
                 )
-        return {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
+        return _cap_text_metrics(
+            {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
+        )
     word_activity = model.backend in {"elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
     blob = _blob(
         transcript,
@@ -131,24 +156,45 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         diarizes=model.diarizes,
         provider="gemini_transcribe" if model.backend == "gemini-transcribe" else None,
     )
-    return result
+    return _cap_text_metrics(result)
 
 
-def write_run_scores(records: list[dict], destination: Path) -> None:
-    """Consolidate this run's scored responses, including pairs split across workers."""
+def score_failed_task(clip: BenchmarkClip, channel: str, model) -> dict:
+    """Score a failed request as 100% text error, as the leaderboard does; it gets no DER."""
+    result = score_connector_output(clip, Transcript(text=""), channel, model)
+    return {
+        **result,
+        "metrics": {name: value for name, value in result["metrics"].items() if name in TEXT_METRICS},
+        "unavailable": {"diarization": "inference failed"} if channel == "mono" and model.diarizes else {},
+    }
+
+
+def write_run_scores(records: list[dict], destination: Path, failures: Sequence[dict] = ()) -> None:
+    """Consolidate this run's scored responses, including pairs split across workers.
+
+    A task whose latest outcome is a failure is scored from its failure row's 100% scores.
+    """
+    succeeded = {(record["sample_id"], record["channel"]) for record in records}
+    failed = {
+        (failure["sample_id"], failure["channel"]): failure
+        for failure in failures
+        if failure.get("scores") is not None and (failure["sample_id"], failure["channel"]) not in succeeded
+    }
     output, pairs = [], {}
-    for record in records:
+    for record in [*records, *failed.values()]:
         result = record.get("scores")
         if result is None:
             continue
         row = {
             "sample_id": record["sample_id"],
             "model": record["model"],
-            "run_id": record.get("scoring_run_id", record["dataset_revision"]),
+            "run_id": record.get("scoring_run_id", record.get("dataset_revision")),
             "run_config_sha256": record.get("run_config_sha256"),
             "dataset_source_id": record.get("dataset_source_id"),
             "result": result,
         }
+        if (record["sample_id"], record["channel"]) in failed:
+            row["track_status"] = "failure_100"
         output.append(row)
         if record["channel"] in {"ch1", "ch2"}:
             key = (record["sample_id"], record["model"])
@@ -165,19 +211,25 @@ def write_run_scores(records: list[dict], destination: Path) -> None:
             a, b = left["result"]["metrics"][name], right["result"]["metrics"][name]
             combined = {k: a.get(k, 0) + b.get(k, 0) for k in a.keys() | b.keys() if k != "value"}
             expected = combined.pop("expected_reference_units", 0)
+            if name in TEXT_METRICS:
+                counts = EditCounts(
+                    combined["substitutions"], combined["deletions"], combined["insertions"], combined["hits"]
+                )
+                combined["numerator"] = capped_errors(counts)
             if combined["denominator"]:
                 combined["value"] = combined["numerator"] / combined["denominator"]
             elif combined["numerator"] and expected:
-                # Both references empty: both channels' expected units, as score_sample does for the clip.
+                # Both references empty: both channels' expected units, as score_sample does for the clip,
+                # capped at 100% like every text score.
                 combined["expected_reference_units"] = expected
-                combined["value"] = combined["numerator"] / expected
+                combined["value"] = min(combined["numerator"] / expected, 1.0)
             else:
                 combined["value"] = None
             metrics[name] = combined
         unavailable = {ch: row["result"]["unavailable"] for ch, row in channels.items() if row["result"]["unavailable"]}
         output.append(
             {
-                **left,
+                **{key: value for key, value in left.items() if key != "track_status"},
                 "result": {
                     "language": left["result"]["language"],
                     "condition": "dual",
