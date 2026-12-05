@@ -9,11 +9,10 @@ import unicodedata
 from pathlib import Path
 
 from dai_asr_i18n.languages import PUBLIC_METRIC
-from dai_asr_i18n.normalization import v1
 from dai_asr_i18n.normalization.parentheses import event_list
 from dai_asr_i18n.normalization.pipeline import step_manifest
 from dai_asr_i18n.normalization.profiles import DAI_ASR_I18N_NORMALIZERS, POLICY_ID, WHISPER_BASELINE_NORMALIZERS
-from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, V1_RELEASE, canonical_version
+from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, V1_POLICY_ID, V1_RELEASE, canonical_version
 from dai_asr_i18n.policies import (
     DER_POLICY_VERSION,
     JER_POLICY_VERSION,
@@ -46,28 +45,14 @@ def _policy_implementation_sha256() -> str:
     return digest.hexdigest()
 
 
-def _v1_implementation_sha256() -> str:
-    root = Path(v1.__file__).parent
-    digest = hashlib.sha256()
-    for path in sorted(root.glob("*.py")):
-        digest.update(path.name.encode("utf-8"))
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return digest.hexdigest()
-
-
 def _v1_normalization_fields(manifest: dict[str, object]) -> dict[str, object]:
     """Replace the normalization fields with the v1 normalizer's (release 1.2.0); scoring fields stay as they are."""
 
     for key in ("steps", "pair_steps", "base_normalizers", "resources", "pair_normalization"):
         manifest.pop(key, None)
-    manifest["dai_asr_i18n"] = {**manifest["dai_asr_i18n"], "v1_implementation_sha256": _v1_implementation_sha256()}
     return manifest | {
-        "policy": v1.POLICY_ID,
+        "policy": V1_POLICY_ID,
         "v1_release": V1_RELEASE,
-        "dai_asr_i18n_normalizers": dict(sorted(v1.DAI_ASR_I18N_NORMALIZERS.items())),
-        "whisper_baseline_normalizers": dict(sorted(v1.WHISPER_BASELINE_NORMALIZERS.items())),
         "parentheses": "strip parenthesized content, including nested and Unicode variants",
     }
 

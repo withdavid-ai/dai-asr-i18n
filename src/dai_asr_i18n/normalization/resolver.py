@@ -17,18 +17,18 @@ from dai_asr_i18n.normalization.languages import (
     WhisperBasicNormalizer,
     WhisperEnglishNormalizer,
 )
-from dai_asr_i18n.normalization.v1.base import TextNormalizer as V1TextNormalizer
-from dai_asr_i18n.normalization.v1.resolver import normalizer_for_key as v1_normalizer_for_key
 from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, canonical_version
 
 
-def normalizer_for_key(key: str, *, version: str = DEFAULT_NORMALIZER_VERSION) -> TextNormalizer | V1TextNormalizer:
-    """Resolve a stable policy key to one lazily cached normalizer of the given normalizer version."""
+def normalizer_for_key(key: str, *, version: str = DEFAULT_NORMALIZER_VERSION) -> TextNormalizer:
+    """Resolve a stable policy key to one lazily cached normalizer.
+
+    The keys and their transforms are the same in ``v1`` and ``v2``; ``version`` is validated.
+    """
 
     if not isinstance(key, str):
         raise TypeError(f"normalizer key must be a string, got {type(key).__name__}")
-    if canonical_version(version) == "v1":
-        return v1_normalizer_for_key(key)
+    canonical_version(version)
     return _normalizer_for_key(key)
 
 

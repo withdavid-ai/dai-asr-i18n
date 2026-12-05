@@ -6,7 +6,7 @@ against its reference. ``whisper_baseline`` is stock Whisper normalization
 for comparison: English for English, Basic for every other language.
 
 Every function here takes ``version``: ``"v2"`` (default) is this release's normalizer, ``"v1"`` is the
-normalizer of release 1.2.0, kept verbatim in :mod:`dai_asr_i18n.normalization.v1`.
+normalizer of release 1.2.0, which is :func:`base_normalizer` (see :mod:`dai_asr_i18n.normalization.versions`).
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from types import MappingProxyType
 from typing import Literal, cast
 
 from dai_asr_i18n.languages import BENCHMARK_LANGUAGES, canonical_language
-from dai_asr_i18n.normalization import v1
 from dai_asr_i18n.normalization.base import NormalizedText, TextNormalizer
 from dai_asr_i18n.normalization.cleanup import CJK_SPACE, AnnotationRemover, ParenthesisRemover
 from dai_asr_i18n.normalization.pair import Rewrite
@@ -29,8 +28,12 @@ from dai_asr_i18n.normalization.pipeline import (
     dai_asr_i18n_normalizer,
 )
 from dai_asr_i18n.normalization.resolver import normalizer_for_key
-from dai_asr_i18n.normalization.v1.base import TextNormalizer as V1TextNormalizer
-from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, NormalizerVersion, canonical_version
+from dai_asr_i18n.normalization.versions import (
+    DEFAULT_NORMALIZER_VERSION,
+    V1_POLICY_ID,
+    NormalizerVersion,
+    canonical_version,
+)
 from dai_asr_i18n.policies import NORMALIZATION_POLICY_ID
 
 NormalizationProfile = Literal["dai_asr_i18n", "whisper_baseline"]
@@ -116,42 +119,43 @@ class LanguageNormalizer(TextNormalizer):
         return result
 
 
-def base_normalizer(
-    language: str | None, *, version: str = DEFAULT_NORMALIZER_VERSION
-) -> LanguageNormalizer | V1TextNormalizer:
+def base_normalizer(language: str | None, *, version: str = DEFAULT_NORMALIZER_VERSION) -> LanguageNormalizer:
     """The language transform with shared cleanup and its own punctuation pass.
 
-    Under ``v1`` this is the 1.2.0 benchmark normalizer, which is the same composition (cleanup around one
-    language transform) that ``LanguageNormalizer`` continues.
+    This is the same object under ``v1`` and ``v2``: it is the 1.2.0 benchmark normalizer, and the v2 pipeline
+    builds on its parts.
     """
 
-    return _base_normalizer(canonical_language(language), canonical_version(version))
+    canonical_version(version)
+    return _base_normalizer(canonical_language(language))
 
 
 @cache
-def _base_normalizer(code: str | None, version: NormalizerVersion) -> LanguageNormalizer | V1TextNormalizer:
-    if version == "v1":
-        return v1.normalizer_for_language(code)
+def _base_normalizer(code: str | None) -> LanguageNormalizer:
     return LanguageNormalizer(normalizer_for_key(base_key(code)), code)
 
 
 def normalizer_for_language(
     language: str | None, profile: str = "dai_asr_i18n", *, version: str = DEFAULT_NORMALIZER_VERSION
-) -> TextNormalizer | V1TextNormalizer:
-    """Resolve a reusable class-based normalizer for a language, profile and normalizer version."""
+) -> TextNormalizer:
+    """Resolve a reusable class-based normalizer for a language, profile and normalizer version.
+
+    Under ``v1``, the ``dai_asr_i18n`` profile is :func:`base_normalizer` (the 1.2.0 benchmark normalizer);
+    ``whisper_baseline`` is the same in both versions.
+    """
 
     code = canonical_language(language)
-    if canonical_version(version) == "v1":
-        return v1.normalizer_for_language(code, profile)
     if canonical_profile(profile) == "whisper_baseline":
         return normalizer_for_key(WHISPER_BASELINE_NORMALIZERS.get(code or "", "whisper_basic"))
+    if canonical_version(version) == "v1":
+        return base_normalizer(code)
     return dai_asr_i18n_normalizer(code)
 
 
 def _policy(profile: NormalizationProfile, version: NormalizerVersion = DEFAULT_NORMALIZER_VERSION) -> str:
     if profile == "whisper_baseline":
         return "stock-whisper"
-    return v1.POLICY_ID if version == "v1" else POLICY_ID
+    return V1_POLICY_ID if version == "v1" else POLICY_ID
 
 
 def normalize_with_metadata(

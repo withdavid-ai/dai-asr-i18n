@@ -3,10 +3,11 @@
 ## Unreleased
 
 - Normalizer versions. Every normalization function takes `version="v2"` (the default, unchanged behavior)
-  or `version="v1"`, the 1.2.0 normalizer kept verbatim in `dai_asr_i18n.normalization.v1`; any other value
-  raises `ValueError`. The CLI's `normalize` and `manifest` commands take `--normalizer-version v1|v2`.
-  v1 output matches 1.2.0 from PyPI on every normalization fixture (`tests/fixtures/normalizer-v1-golden.json`),
-  and a test checks each vendored file against its 1.2.0 sha256.
+  or `version="v1"`, the 1.2.0 normalizer; any other value raises `ValueError`. The CLI's `normalize` and
+  `manifest` commands take `--normalizer-version v1|v2`. v1 is `base_normalizer` (the 1.x per-language
+  cleanup that 2.x keeps), reported under the 1.2.0 policy `dai-asr-i18n-normalization-v9`. Its output
+  matches 1.2.0 from PyPI on every fixture text in every language (`tests/fixtures/normalizer-v1-golden.json`,
+  9,912 cases).
 - `NormalizationResult` and `PairNormalizationResult` gain a `version` field, and the manifest records
   `normalizer_version`. v2 output is unchanged.
 

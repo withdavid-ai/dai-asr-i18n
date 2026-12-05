@@ -3,7 +3,6 @@
 The implementation is split by responsibility while these exports keep imports stable.
 """
 
-from dai_asr_i18n.normalization import v1
 from dai_asr_i18n.normalization.base import NormalizedText, TextNormalizer
 from dai_asr_i18n.normalization.cleanup import (
     AnnotationRemover,
@@ -48,6 +47,7 @@ from dai_asr_i18n.normalization.tokens import tokenize
 from dai_asr_i18n.normalization.versions import (
     DEFAULT_NORMALIZER_VERSION,
     NORMALIZER_VERSIONS,
+    V1_POLICY_ID,
     NormalizerVersion,
     canonical_version,
 )
@@ -63,6 +63,7 @@ __all__ = [
     "DEFAULT_NORMALIZER_VERSION",
     "NORMALIZER_VERSIONS",
     "NormalizerVersion",
+    "V1_POLICY_ID",
     "MarkPreservingNormalizer",
     "DaiAsrI18nNormalizer",
     "NormalizationProfile",
@@ -98,5 +99,4 @@ __all__ = [
     "punctuation_to_spaces",
     "strip_annotations",
     "tokenize",
-    "v1",
 ]
