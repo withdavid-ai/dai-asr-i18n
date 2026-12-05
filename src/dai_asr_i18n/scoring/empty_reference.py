@@ -8,9 +8,9 @@ times the clip's length in minutes, times the number of speaker channels scored.
 This changes only the sample's `value`. Its `numerator` and `denominator` stay as counted, so pooled
 (corpus-level) rates, which sum numerators and denominators, are unchanged.
 
-Where the rates come from: Pranav measured them on the ASRBench public set, as units of reference text
+Where the rates come from: they were measured on the ASRBench public set, as units of reference text
 per minute of reference speech, per speaker channel. Each is keyed here by language and metric; the
-comment on each language names the segmenter the measurement counted units with (Pranav's table is keyed
+comment on each language names the segmenter the measurement counted units with (the measured table is keyed
 `language|metric|segmenter`, e.g. `ar|wer|asr.seg.word`). Only the rates for the metrics this package
 scores are kept: CER for every language, WER where a word unit is scored (not zh, ja, th, vi), and SER
 for Vietnamese, whose WER-equivalent counts syllables. The values are copied unrounded.
