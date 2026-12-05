@@ -292,6 +292,9 @@ perfect diarization, a mono transcript split by speaker scores exactly as separa
 | JER | Same aligned speech regions; no collar |
 | Speaker-count accuracy / MAE | Speaker identities in the aligned references |
 
+Semantic WER, which the leaderboard also reports, cannot be reproduced with this repository: it does not
+compute semantic WER.
+
 Default DER has no collar; `_c25` adds a ±0.25-second boundary collar. `_forced` identifies
 aligned-word speech regions. Rates are fractions; DER numerators/denominators use
 speaker-milliseconds. Primary units are CER for Mandarin/Japanese/Korean/Thai and WER
