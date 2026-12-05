@@ -298,7 +298,11 @@ still scored, but timing-dependent scores are unavailable. Empty phrase text use
 words actually supplied by MAI. Empty, wordless phrases add no speech activity. Native
 responses and word timestamps are retained unchanged.
 
-Failed requests remain in `failures.jsonl`; they are never substituted with empty predictions.
+Failed requests remain in `failures.jsonl` and, as on the leaderboard, score as 100% error: every
+reference word or character is a deletion in WER, CER and cpWER, and the row in `scores.jsonl` has
+`track_status: failure_100`. They get no DER, JER or speaker-count score. A task that fails before
+its request is sent (for example, unreadable audio) is not scored, and a later successful resume
+replaces the failure.
 Successful empty outputs are scored as deletions/missed speech. Scoring problems appear in
 `unavailable` and do not trigger another paid inference request. Resume uses this run's own
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.

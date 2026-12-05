@@ -4,12 +4,17 @@ import json
 from dataclasses import replace
 
 import pytest
-from test_inference import FakeBackend, _dataset
+from test_inference import FakeBackend, FlakyBackend, _dataset
 
 from dai_asr_i18n.datasets import load_selection
 from dai_asr_i18n.datasets.models import SELECTION_FILENAME
 from dai_asr_i18n.datasets.models import TranscriptSegment as ReleaseTranscriptSegment
-from dai_asr_i18n.evaluation.connector import reference_from_clip, score_connector_output, write_run_scores
+from dai_asr_i18n.evaluation.connector import (
+    reference_from_clip,
+    score_connector_output,
+    score_failed_task,
+    write_run_scores,
+)
 from dai_asr_i18n.inference import Transcript, TranscriptSegment, TranscriptWord, load_run_config
 from dai_asr_i18n.inference.runner import run_inference
 
@@ -67,6 +72,35 @@ def test_release_transcript_text_scores_with_aligned_timing(tmp_path):
     assert result["metrics"]["wer"]["value"] == 0
     assert result["metrics"]["cpwer"]["value"] == 0
     assert result["metrics"]["der_forced"]["value"] == 0
+
+
+def test_failed_requests_score_as_full_error_until_a_resume_succeeds(tmp_path):
+    dataset = _dataset(tmp_path / "data")
+    backend = FlakyBackend()
+    config = replace(load_run_config("whisper-tiny-cpu-smoke"), channels=("ch1", "ch2"))
+    output = tmp_path / "run"
+    run_inference(dataset, config, output, backend=backend)
+    rows = [json.loads(line) for line in (output / "scores.jsonl").read_text().splitlines()]
+    failed = next(r for r in rows if r.get("track_status") == "failure_100")
+    assert failed["result"]["condition"] == "ch1"
+    wer = failed["result"]["metrics"]["wer"]
+    assert (wer["deletions"], wer["numerator"], wer["denominator"], wer["value"]) == (1, 1, 1, 1.0)
+    dual = next(r for r in rows if r["result"]["condition"] == "dual")
+    assert "track_status" not in dual
+    assert (dual["result"]["metrics"]["wer"]["numerator"], dual["result"]["metrics"]["wer"]["denominator"]) == (2, 2)
+
+    run_inference(dataset, config, output, backend=backend)
+    rows = [json.loads(line) for line in (output / "scores.jsonl").read_text().splitlines()]
+    assert not any("track_status" in r for r in rows)
+    assert next(r for r in rows if r["result"]["condition"] == "dual")["result"]["metrics"]["wer"]["value"] == 0.5
+
+
+def test_failed_mixed_audio_requests_get_full_text_error_and_no_der(tmp_path):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    result = score_failed_task(clip, "mono", load_run_config("openai-gpt-4o-transcribe-diarize").model)
+    assert result["metrics"]["cpwer"]["value"] == 1
+    assert set(result["metrics"]) <= {"wer", "cer", "cpwer"}
+    assert result["unavailable"] == {"diarization": "inference failed"}
 
 
 def test_native_forced_regions_and_hybrid_scores(tmp_path):

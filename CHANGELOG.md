@@ -7,6 +7,8 @@
 - Dataset pulls accept an optional `transcript` column: the scored human transcript per speaker, without
   timings. When present it is the WER, CER and cpWER reference; DER and timing metrics still use
   `word_alignments`.
+- `run` scores a failed request as 100% error in WER, CER and cpWER (`track_status: failure_100` in
+  `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
 
 ## 2.1.0
 

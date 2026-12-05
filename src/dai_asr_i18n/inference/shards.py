@@ -200,7 +200,7 @@ def merge_run_shards(shards: list[str | Path], output: str | Path, *, replace: b
             )
     from dai_asr_i18n.evaluation.connector import write_run_scores
 
-    write_run_scores(hypotheses, destination)
+    write_run_scores(hypotheses, destination, failures)
     totals = [manifest.get("coverage", {}) for manifest in manifests]
     complete = all(manifest.get("status") == "complete" for manifest in manifests)
     combined_manifest = {

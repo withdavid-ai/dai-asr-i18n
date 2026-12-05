@@ -1,6 +1,7 @@
 """Score fresh connector responses against the dataset's references."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
@@ -126,21 +127,45 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
     return result
 
 
-def write_run_scores(records: list[dict], destination: Path) -> None:
-    """Consolidate this run's scored responses, including pairs split across workers."""
+TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+
+
+def score_failed_task(clip: BenchmarkClip, channel: str, model) -> dict:
+    """Score a failed request as 100% text error, as the leaderboard does; it gets no DER."""
+    result = score_connector_output(clip, Transcript(text=""), channel, model)
+    return {
+        **result,
+        "metrics": {name: value for name, value in result["metrics"].items() if name in TEXT_METRICS},
+        "unavailable": {"diarization": "inference failed"} if channel == "mono" and model.diarizes else {},
+    }
+
+
+def write_run_scores(records: list[dict], destination: Path, failures: Sequence[dict] = ()) -> None:
+    """Consolidate this run's scored responses, including pairs split across workers.
+
+    A task whose latest outcome is a failure is scored from its failure row's 100% scores.
+    """
+    succeeded = {(record["sample_id"], record["channel"]) for record in records}
+    failed = {
+        (failure["sample_id"], failure["channel"]): failure
+        for failure in failures
+        if failure.get("scores") is not None and (failure["sample_id"], failure["channel"]) not in succeeded
+    }
     output, pairs = [], {}
-    for record in records:
+    for record in [*records, *failed.values()]:
         result = record.get("scores")
         if result is None:
             continue
         row = {
             "sample_id": record["sample_id"],
             "model": record["model"],
-            "run_id": record.get("scoring_run_id", record["dataset_revision"]),
+            "run_id": record.get("scoring_run_id", record.get("dataset_revision")),
             "run_config_sha256": record.get("run_config_sha256"),
             "dataset_source_id": record.get("dataset_source_id"),
             "result": result,
         }
+        if (record["sample_id"], record["channel"]) in failed:
+            row["track_status"] = "failure_100"
         output.append(row)
         if record["channel"] in {"ch1", "ch2"}:
             key = (record["sample_id"], record["model"])
@@ -161,7 +186,7 @@ def write_run_scores(records: list[dict], destination: Path) -> None:
         unavailable = {ch: row["result"]["unavailable"] for ch, row in channels.items() if row["result"]["unavailable"]}
         output.append(
             {
-                **left,
+                **{key: value for key, value in left.items() if key != "track_status"},
                 "result": {
                     "language": left["result"]["language"],
                     "condition": "dual",
