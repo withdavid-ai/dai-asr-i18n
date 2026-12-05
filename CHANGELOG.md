@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Nemotron 3.5 Transcribe DER, JER and speaker counts use the model's own diarization timeline
+  (`provider_meta[*].ctc_timestamps.diarization`) when `provider` is `nemotron_transcribe35` or
+  `nemotron_transcribe35_speakers`, as the leaderboard does. Before, they used its word timings and refused
+  clips whose word alignment failed. Other models' scores are unchanged.
+
 ## 2.1.0
 
 Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).
