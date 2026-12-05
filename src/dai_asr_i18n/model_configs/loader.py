@@ -155,7 +155,7 @@ def _parse_model(raw: dict[str, Any], *, filename: str) -> ModelConfig:
 
 @cache
 def model_catalog() -> ModelCatalog:
-    """Load and validate the immutable built-in 16-model catalog."""
+    """Load and validate the immutable built-in model catalog."""
 
     root = resources.files("dai_asr_i18n.model_configs")
     raw = _load_toml(root.joinpath("catalog.toml"))
@@ -173,8 +173,6 @@ def model_catalog() -> ModelCatalog:
     if version != MODEL_CATALOG_VERSION:
         raise ValueError(f"unsupported model catalog version {version!r}")
     model_keys = _strings(raw, "model_keys")
-    if len(model_keys) != 16:
-        raise ValueError(f"{MODEL_CATALOG_VERSION} must contain exactly 16 model families")
     parsed = {key: _parse_model(_load_toml(root.joinpath(f"{key}.toml")), filename=f"{key}.toml") for key in model_keys}
     shipped = {
         item.name.removesuffix(".toml")

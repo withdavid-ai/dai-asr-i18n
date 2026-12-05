@@ -1,5 +1,5 @@
 schema_version = 1
-catalog_version = "dai-asr-i18n-model-configs-v2"
+catalog_version = "dai-asr-i18n-model-configs-v3"
 model_keys = [
   "mai_transcribe",
   "gemini_transcribe",
@@ -8,6 +8,7 @@ model_keys = [
   "openai_diarize",
   "openai_transcribe",
   "voxtral_transcribe",
+  "scribe_v2",
   "voxtral_small",
   "whisper",
   "qwen_asr",
@@ -16,5 +17,6 @@ model_keys = [
   "nemotron3_diarize",
   "sortformer4v21_diarize",
   "pyannote_diarize",
+  "pyannote_precision3_diarize",
   "diarizen",
 ]

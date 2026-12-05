@@ -1,0 +1,23 @@
+schema_version = 1
+key = "scribe_v2"
+display_name = "Scribe v2"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "ElevenLabs"
+model_id = "scribe_v2"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "id", "tl", "th", "bn", "mr", "te", "ta"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["ELEVENLABS_API_KEY"]
+
+[parameters]
+diarize = true
+timestamps_granularity = "word"
+temperature = 0.0
+seed = 0
+tag_audio_events = true
+language_hint = true

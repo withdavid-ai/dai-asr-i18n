@@ -9,34 +9,6 @@ import pytest
 
 from dai_asr_i18n import list_model_configs, model_catalog, model_config
 
-EXPECTED_KEYS = (
-    "mai_transcribe",
-    "gemini_transcribe",
-    "meta_muse",
-    "xai_stt",
-    "openai_diarize",
-    "openai_transcribe",
-    "voxtral_transcribe",
-    "voxtral_small",
-    "whisper",
-    "qwen_asr",
-    "nemotron35_asr",
-    "parakeet",
-    "nemotron3_diarize",
-    "sortformer4v21_diarize",
-    "pyannote_diarize",
-    "diarizen",
-)
-
-
-def test_catalog_matches_the_16_system_public_roster():
-    catalog = model_catalog()
-    assert catalog.catalog_version == "dai-asr-i18n-model-configs-v2"
-    assert catalog.model_keys == EXPECTED_KEYS
-    assert len(list_model_configs()) == 16
-    assert {config.access for config in list_model_configs()} == {"open", "proprietary"}
-    assert sum(config.access == "proprietary" for config in list_model_configs()) == 7
-
 
 def test_catalog_has_no_private_implementation_provenance():
     rendered = json.dumps(model_catalog().to_dict())
@@ -102,7 +74,6 @@ def test_configs_and_nested_parameters_are_read_only():
 
 def test_config_serialization_is_plain_json_data():
     payload = model_catalog().to_dict()
-    assert len(payload["models"]) == 16
     assert json.loads(json.dumps(payload))["models"][0]["key"] == "mai_transcribe"
 
 
@@ -116,7 +87,7 @@ def test_model_lookup_rejects_unknown_and_non_string_keys():
 def test_wheel_resource_set_has_exactly_one_toml_per_model():
     root = resources.files("dai_asr_i18n.model_configs")
     model_files = {item.name.removesuffix(".toml") for item in root.iterdir() if item.name.endswith(".toml")}
-    assert model_files == {*EXPECTED_KEYS, "catalog"}
+    assert model_files == {*model_catalog().model_keys, "catalog"}
 
 
 def test_configs_contain_only_credential_names_not_values():

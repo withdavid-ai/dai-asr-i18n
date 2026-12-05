@@ -424,7 +424,7 @@ def parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--no-progress", action="store_true", help="disable the interactive inference progress bar")
     run_parser.set_defaults(handler=_run_command)
 
-    models_parser = subcommands.add_parser("models", help="inspect the frozen 16-system model catalog")
+    models_parser = subcommands.add_parser("models", help="inspect the model catalog")
     models_parser.add_argument("key", nargs="?", help="show one model config as JSON")
     models_parser.add_argument("--json", action="store_true", help="show the complete catalog as JSON")
     models_parser.set_defaults(handler=_models_command)

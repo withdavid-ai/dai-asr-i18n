@@ -32,6 +32,8 @@
   `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
 - Voxtral's transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
   Its top-level `text` drops the space between segments, gluing two words into one.
+- The model catalog (`dai-asr-i18n models`) lists Scribe v2 and pyannote Precision-3, which already had run
+  profiles, and is no longer fixed at 16 models. Its version is now `dai-asr-i18n-model-configs-v3`.
 
 ## 2.1.0
 
