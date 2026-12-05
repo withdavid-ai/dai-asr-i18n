@@ -99,6 +99,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+# The v1 normalizer is release 1.2.0's code kept verbatim (only import paths differ); do not reformat it.
+extend-exclude = ["src/dai_asr_i18n/normalization/v1"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

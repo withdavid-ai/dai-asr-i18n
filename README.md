@@ -47,6 +47,21 @@ print(result.metric, result.value)  # cer 0.25
 print(result.to_dict())
 ```
 
+### Normalizer versions
+
+Every normalization function (`normalize`, `normalize_with_metadata`, `normalize_pair`, `normalizer_for_language`,
+`normalizer_for_key`, `base_normalizer`, `normalization_manifest`) takes `version="v2"` (the default, this
+release's normalizer) or `version="v1"`, the normalizer of release 1.2.0, kept verbatim. No other value is
+accepted. On the command line, use `--normalizer-version v1` with `normalize` and `manifest`.
+
+```python
+assert normalize("(laughs) Call me at (02) 8012-3456, OK?", "en", version="v1") == "call me at 8012 3456 ok"
+```
+
+v1 has no pair rules, so `normalize_pair(..., version="v1")` normalizes each side on its own. Results record
+the version, and v1 results carry the 1.2.0 policy ID (`dai-asr-i18n-normalization-v9`). Scoring still uses
+v2.
+
 ## Installation
 
 DAI-ASR-I18N requires Python 3.11 or newer. If `uv` is not installed on macOS or Linux, install it
