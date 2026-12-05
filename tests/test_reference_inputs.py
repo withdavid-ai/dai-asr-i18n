@@ -196,3 +196,43 @@ def test_native_word_activity_invalid_timing_is_explicit(start, end):
     else:
         with pytest.raises(ValueError):
             hypothesis_timeline(blob, provider="gemini_transcribe")
+
+
+def _nemotron_blob(**meta):
+    return {
+        "verbatim": {"segments": [{"speaker_external_id": "1:0", "text": "你好", "start_ms": 0.0, "end_ms": 9000.0}]},
+        "words": [],
+        "provider_meta": {
+            "1": {
+                "word_alignment_complete": False,
+                "ctc_timestamps": {
+                    "diarization": [
+                        {"speaker": 0, "start": 0.5, "end": 2.0},
+                        {"speaker": 1, "start": 2.5, "end": 4.0},
+                        {"speaker": 1, "start": 4.0, "end": 4.0},
+                    ]
+                },
+                **meta,
+            }
+        },
+    }
+
+
+@pytest.mark.parametrize("provider", ["nemotron_transcribe35", "nemotron_transcribe35_speakers"])
+def test_nemotron_uses_its_diarization_timeline(provider):
+    blob = _nemotron_blob()
+    before = deepcopy(blob)
+    # Word alignment failed and the stored segment spans the clip; neither is the speaker timeline.
+    with pytest.raises(ValueError, match="word alignment incomplete"):
+        hypothesis_timeline(blob)
+    timeline = hypothesis_timeline(blob, provider=provider)
+    assert [(s.speaker, s.start_s, s.end_s) for s in timeline] == [("0", 0.5, 2.0), ("1", 2.5, 4.0)]
+    assert der([("A", 0.5, 2.0), ("B", 2.5, 4.0)], timeline).value == 0
+    assert blob == before
+    assert hypothesis_timeline({}, provider=provider) == ()
+
+
+def test_nemotron_without_diarization_timeline_is_unavailable():
+    blob = _nemotron_blob(ctc_timestamps={})
+    with pytest.raises(ValueError, match="diarization timeline missing"):
+        hypothesis_timeline(blob, provider="nemotron_transcribe35")

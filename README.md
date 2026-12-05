@@ -307,6 +307,10 @@ native speaker segments. This affects DER, JER and speaker-count inputs only; tr
 text and lexical scoring stay unchanged. Gemini words with reversed timestamps count as
 missing activity, with their text retained for transcript scoring; other invalid timing
 makes the diarization score unavailable.
+For Nemotron 3.5 Transcribe (`provider="nemotron_transcribe35"` or `"nemotron_transcribe35_speakers"`),
+hypothesis activity is the model's own diarization timeline, stored at
+`provider_meta[*].ctc_timestamps.diarization`, as its model card recommends and the leaderboard scores.
+It does not depend on word alignment, so clips whose word alignment failed still get a diarization score.
 MAI's word annotations must cover each speaker's complete text in order. This validation
 allows NFC Unicode equivalence, casefolding, whitespace and punctuation differences;
 it preserves marks, symbols and digits and does not use the scoring normalizer.
