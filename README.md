@@ -335,6 +335,10 @@ replaces the failure.
 Each track's WER, CER and cpWER error count is capped at its reference length (100%), as on the
 leaderboard and in `score`, so a model that loops cannot score above 100%; `numerator_uncapped` keeps
 the raw count.
+Before text scoring, each model transcript segment is cleaned the way the leaderboard cleaned it
+(`dai_asr_i18n.evaluation.model_text`, a port of its transcript cleaner): annotation tags, pronunciation
+labels, emphasis marks and unintelligible markers are removed and punctuation spacing is normalized,
+then the text is normalized and scored. Timing metrics read the uncleaned output.
 Successful empty outputs are scored as deletions/missed speech.
 When a sample's reference is empty and its hypothesis is not, its headline metric's `value` (WER, or CER for zh, ja, ko
 and th; Vietnamese WER counts syllables) divides the

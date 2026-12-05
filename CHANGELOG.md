@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Model transcripts are cleaned before text scoring, as the leaderboard does: each segment goes through a
+  Python port of the leaderboard's transcript cleaner (silverify: tag, label, emphasis and unintelligible-marker
+  removal, punctuation and dash spacing, and the Telugu, Chinese, Japanese, Thai, Arabic, Korean, Italian and
+  French rules), then is normalized. WER, CER, SER and cpWER read the cleaned text; timing metrics and the
+  stored output are unchanged. The port matches the TypeScript cleaner string for string on 1,932,077 segments
+  (`tests/fixtures/silverify-parity.json` pins 48 rule cases).
 - Normalizer versions. Every normalization function takes `version="v2"` (the default, unchanged behavior)
   or `version="v1"`, the normalizer of the original DAI-ASR-I18N benchmark (every 1.x release, unchanged from
   the first release through 1.2.0); any other value raises `ValueError`. The CLI's `normalize` and

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from dai_asr_i18n.datasets.models import BenchmarkClip
 from dai_asr_i18n.evaluation._reference_validation import merge_speech_intervals
+from dai_asr_i18n.evaluation.model_text import clean_model_segment
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.evaluation.scoring import score_sample
 from dai_asr_i18n.inference.base import Transcript
@@ -123,7 +124,10 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
             units = ["cer"] + (["ser"] if language == "vi" else ["wer"] if language not in {"zh", "ja", "th"} else [])
             for unit in units:
                 counts = score_pair(
-                    reference.text_by_speaker[channel[2:]], transcript.text, language=language, metric=unit
+                    reference.text_by_speaker[channel[2:]],
+                    clean_model_segment(transcript.text, language),
+                    language=language,
+                    metric=unit,
                 ).counts
                 # One physical channel is one speaker channel, scored over the clip's length.
                 metrics[unit] = sample_metric(

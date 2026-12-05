@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import asdict
 
 from dai_asr_i18n.evaluation.hypotheses import hypothesis_text_by_speaker, hypothesis_timeline, validate_hypothesis_blob
+from dai_asr_i18n.evaluation.model_text import clean_model_segments
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.scoring import score_pair, score_speakers
 from dai_asr_i18n.scoring.diarization import der, jer, speaker_count
@@ -59,10 +60,16 @@ def score_sample(
             )
 
     if transcribes:
+        # Text metrics read each segment after the leaderboard's score-changing cleaning steps; timing reads the input.
+        text_hypothesis = (
+            {ch: clean_model_segments(blob, lang) for ch, blob in hypothesis.items()}
+            if condition == "dual"
+            else clean_model_segments(hypothesis, lang)
+        )
         if condition == "dual":
             texts = {
                 ch[2:]: " ".join(s.get("text") or "" for s in (blob.get("verbatim") or {}).get("segments", []))
-                for ch, blob in hypothesis.items()
+                for ch, blob in text_hypothesis.items()
             }
             for unit in units:
                 counts = EditCounts()
@@ -72,14 +79,16 @@ def score_sample(
                     ).counts
                 add_counts(unit, counts)
         else:
-            texts = hypothesis_text_by_speaker(hypothesis)
+            texts = hypothesis_text_by_speaker(text_hypothesis)
             for unit in units:
                 if diarizes:
                     counts = score_speakers(reference.text_by_speaker, texts, language=lang, metric=unit).counts
                 else:
                     counts = score_pair(
                         reference.mixed_text,
-                        " ".join(s.get("text") or "" for s in (hypothesis.get("verbatim") or {}).get("segments", [])),
+                        " ".join(
+                            s.get("text") or "" for s in (text_hypothesis.get("verbatim") or {}).get("segments", [])
+                        ),
                         language=lang,
                         metric=unit,
                     ).counts
