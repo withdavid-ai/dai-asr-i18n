@@ -264,7 +264,8 @@ Scoring runs automatically on the connector outputs, using the dataset's supplie
 references. No published hypotheses or precomputed predictions are required.
 
 The runner writes `scores.jsonl` beside its own inference outputs. Physical channels are
-scored independently; dual-channel scores sum their edit counts and require both channels.
+scored independently; dual-channel scores sum their edit counts, cap the sum at the combined
+reference length, and require both channels.
 Modal shard consolidation combines channels even when they ran on different workers.
 Mixed-audio hybrid models receive speaker-permuted transcript scores and diarization scores;
 diarization-only models receive only diarization scores. The speaker-permuted scores normalize each

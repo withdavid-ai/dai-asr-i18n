@@ -113,6 +113,26 @@ def test_run_text_errors_are_capped_at_the_reference_length(tmp_path):
     assert (exact["numerator"], exact["numerator_uncapped"], exact["value"]) == (0, 0, 0)
 
 
+def test_dual_rows_cap_the_summed_channels_not_each_channel(tmp_path):
+    def row(channel, insertions, hits):
+        wer = {"substitutions": 0, "deletions": 0, "insertions": insertions, "hits": hits, "denominator": hits}
+        wer["numerator_uncapped"] = insertions
+        wer["numerator"] = min(insertions, hits)
+        wer["value"] = wer["numerator"] / hits
+        return {
+            "sample_id": "s",
+            "channel": channel,
+            "model": "m",
+            "scoring_run_id": "r",
+            "scores": {"language": "en", "condition": channel, "metrics": {"wer": wer}, "unavailable": {}},
+        }
+
+    write_run_scores([row("ch1", 27, 485), row("ch2", 14, 10)], tmp_path)
+    rows = [json.loads(line) for line in (tmp_path / "scores.jsonl").read_text().splitlines()]
+    dual = next(r["result"]["metrics"]["wer"] for r in rows if r["result"]["condition"] == "dual")
+    assert (dual["numerator"], dual["numerator_uncapped"], dual["denominator"]) == (41, 41, 495)
+
+
 def test_native_forced_regions_and_hybrid_scores(tmp_path):
     clip = load_selection(_dataset(tmp_path / "data")).clips[0]
     reference = reference_from_clip(clip)

@@ -195,6 +195,11 @@ def write_run_scores(records: list[dict], destination: Path, failures: Sequence[
         for name in left["result"]["metrics"].keys() & right["result"]["metrics"].keys():
             a, b = left["result"]["metrics"][name], right["result"]["metrics"][name]
             combined = {k: a[k] + b[k] for k in a if k != "value"}
+            if name in TEXT_METRICS:
+                counts = EditCounts(
+                    combined["substitutions"], combined["deletions"], combined["insertions"], combined["hits"]
+                )
+                combined["numerator"] = capped_errors(counts)
             combined["value"] = combined["numerator"] / combined["denominator"] if combined["denominator"] else None
             metrics[name] = combined
         unavailable = {ch: row["result"]["unavailable"] for ch, row in channels.items() if row["result"]["unavailable"]}
