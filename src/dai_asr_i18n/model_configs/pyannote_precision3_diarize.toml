@@ -1,0 +1,27 @@
+schema_version = 1
+key = "pyannote_precision3_diarize"
+display_name = "pyannote Precision-3"
+task = "diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "pyannoteAI"
+model_id = "precision-3"
+reproducibility = "provider_managed"
+language_policy = "language_independent"
+languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "id", "tl", "th", "bn", "mr", "te", "ta"]
+channels = ["mono"]
+transcribes = false
+diarizes = true
+credentials = ["PYANNOTE_API_KEY"]
+
+[parameters]
+api_endpoint = "https://api.pyannote.ai/v1/diarize"
+vadSensitivity = 0.0
+crosstalkSensitivity = 0.0
+turnLevelConfidence = false
+speechProbability = false
+crosstalkProbability = false
+speakerProbability = false
+exclusive = false
+transcription = false
+oracle_speaker_count = false

@@ -13,10 +13,19 @@ from typing import Any
 from dai_asr_i18n import __version__
 from dai_asr_i18n.audio import build_mono_mix, mono_mix_manifest
 from dai_asr_i18n.model_configs import list_model_configs, model_catalog, model_config
-from dai_asr_i18n.normalization import normalization_manifest, normalize_pair, normalize_with_metadata
+from dai_asr_i18n.normalization import (
+    DEFAULT_NORMALIZER_VERSION,
+    NORMALIZER_VERSIONS,
+    normalization_manifest,
+    normalize_pair,
+    normalize_with_metadata,
+)
 from dai_asr_i18n.scoring import aggregate_record_scores, score_pair, score_records
 
 _PROFILES = ("dai_asr_i18n", "whisper_baseline")
+_NORMALIZER_VERSION_HELP = (
+    "v2: this release's normalizer (default); v1: the original DAI-ASR-I18N benchmark's normalizer (releases 1.x)"
+)
 _DEFAULT_DATASET_REPO = "davidai-labs/DAI-ASR-I18N"
 _DEFAULT_DATASET_REVISION = "latest"
 
@@ -45,13 +54,13 @@ def _object_without_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, An
 def _normalize_command(args: argparse.Namespace) -> int:
     text = args.text if args.text is not None else sys.stdin.read()
     if args.reference is not None:
-        pair = normalize_pair(args.reference, text, args.language, args.profile)
+        pair = normalize_pair(args.reference, text, args.language, args.profile, version=args.normalizer_version)
         if args.json:
             _write_json(pair.to_dict())
         else:
             print(pair.hypothesis)
         return 0
-    result = normalize_with_metadata(text, args.language, args.profile)
+    result = normalize_with_metadata(text, args.language, args.profile, version=args.normalizer_version)
     if args.json:
         _write_json(result.to_dict())
     else:
@@ -125,7 +134,10 @@ def _score_batch_command(args: argparse.Namespace) -> int:
 
 
 def _manifest_command(args: argparse.Namespace) -> int:
-    _write_json(normalization_manifest(include_opencc_hashes=not args.no_resource_hashes), args.output)
+    manifest = normalization_manifest(
+        include_opencc_hashes=not args.no_resource_hashes, version=args.normalizer_version
+    )
+    _write_json(manifest, args.output)
     return 0
 
 
@@ -262,6 +274,12 @@ def parser() -> argparse.ArgumentParser:
         "--reference",
         help="normalize the text as a hypothesis against this reference, as scoring reads it",
     )
+    normalize_parser.add_argument(
+        "--normalizer-version",
+        choices=NORMALIZER_VERSIONS,
+        default=DEFAULT_NORMALIZER_VERSION,
+        help=_NORMALIZER_VERSION_HELP,
+    )
     normalize_parser.add_argument("--json", action="store_true", help="include normalization provenance")
     normalize_parser.set_defaults(handler=_normalize_command)
 
@@ -302,6 +320,12 @@ def parser() -> argparse.ArgumentParser:
     manifest_parser = subcommands.add_parser("manifest", help="print runtime and normalizer provenance")
     manifest_parser.add_argument("--output", "-o", help="JSON output path; stdout when omitted")
     manifest_parser.add_argument("--no-resource-hashes", action="store_true")
+    manifest_parser.add_argument(
+        "--normalizer-version",
+        choices=NORMALIZER_VERSIONS,
+        default=DEFAULT_NORMALIZER_VERSION,
+        help=_NORMALIZER_VERSION_HELP,
+    )
     manifest_parser.set_defaults(handler=_manifest_command)
 
     mix_parser = subcommands.add_parser(
@@ -400,7 +424,7 @@ def parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--no-progress", action="store_true", help="disable the interactive inference progress bar")
     run_parser.set_defaults(handler=_run_command)
 
-    models_parser = subcommands.add_parser("models", help="inspect the frozen 16-system model catalog")
+    models_parser = subcommands.add_parser("models", help="inspect the model catalog")
     models_parser.add_argument("key", nargs="?", help="show one model config as JSON")
     models_parser.add_argument("--json", action="store_true", help="show the complete catalog as JSON")
     models_parser.set_defaults(handler=_models_command)

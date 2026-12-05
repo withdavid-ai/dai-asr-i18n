@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased
+
+- Model transcripts are cleaned before text scoring, as the leaderboard does: each segment goes through a
+  Python port of the leaderboard's transcript cleaner (silverify: tag, label, emphasis and unintelligible-marker
+  removal, punctuation and dash spacing, and the Telugu, Chinese, Japanese, Thai, Arabic, Korean, Italian and
+  French rules), then is normalized. WER, CER, SER and cpWER read the cleaned text; timing metrics and the
+  stored output are unchanged. The port matches the TypeScript cleaner string for string on 1,932,077 segments
+  (`tests/fixtures/silverify-parity.json` pins 48 rule cases).
+- Normalizer versions. Every normalization function takes `version="v2"` (the default, unchanged behavior)
+  or `version="v1"`, the normalizer of the original DAI-ASR-I18N benchmark (every 1.x release, unchanged from
+  the first release through 1.2.0); any other value raises `ValueError`. The CLI's `normalize` and
+  `manifest` commands take `--normalizer-version v1|v2`. v1 is `base_normalizer` (the 1.x per-language
+  cleanup that 2.x keeps), reported under the original policy `dai-asr-i18n-normalization-v9`. Its output
+  matches 1.2.0 from PyPI on every fixture text in every language (`tests/fixtures/normalizer-v1-golden.json`,
+  9,912 cases).
+- `NormalizationResult` and `PairNormalizationResult` gain a `version` field, and the manifest records
+  `normalizer_version`. v2 output is unchanged.
+- A single sample whose reference is empty and whose hypothesis is not gets a headline-metric `value` (WER, or CER for zh, ja, ko and th) of its
+  insertions over `expected_reference_units`: the language's reference speaking rate per speaker channel,
+  measured on the ASRBench public set, times the clip's minutes and the speaker channels scored. Before, the
+  value was 1.0 (`score_sample`) or null (`run`'s dual rows). Numerators, denominators and pooled rates are
+  unchanged; the value is capped at 100% like every text score; other metrics and cpWER/cpCER/cpSER are unchanged.
+- Nemotron 3.5 Transcribe DER, JER and speaker counts use the model's own diarization timeline
+  (`provider_meta[*].ctc_timestamps.diarization`) when `provider` is `nemotron_transcribe35` or
+  `nemotron_transcribe35_speakers`, as the leaderboard does. Before, they used its word timings and refused
+  clips whose word alignment failed. Other models' scores are unchanged.
+- Dataset pulls accept an optional `version` column on release rows and keep it in each clip's
+  metadata.
+- Dataset pulls accept an optional `transcript` column: the scored human transcript per speaker, without
+  timings. When present it is the WER, CER and cpWER reference; DER and timing metrics still use
+  `word_alignments`.
+- `run` scores a failed request as 100% error in WER, CER and cpWER (`track_status: failure_100` in
+  `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
+- Every WER, CER and cpWER score is capped at 100% of its reference length, as the leaderboard does, in
+  `run`, `score` and the library: `numerator` and `value` are capped per track before pooling, and
+  `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
+- Voxtral's transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
+  Its top-level `text` drops the space between segments, gluing two words into one.
+- The model catalog (`dai-asr-i18n models`) lists Scribe v2 and pyannote Precision-3, which already had run
+  profiles, and is no longer fixed at 16 models. Its version is now `dai-asr-i18n-model-configs-v3`.
+
 ## 2.1.0
 
 Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).

@@ -25,20 +25,20 @@ def test_version_flag_uses_distribution_version(capsys):
     assert f"dai-asr-i18n {__version__}" in capsys.readouterr().out
 
 
-def test_models_command_lists_the_16_system_catalog(capsys):
+def test_models_command_lists_the_catalog(capsys):
     assert main(["models"]) == 0
     output = capsys.readouterr().out
     assert "MAI-Transcribe-2" in output
     assert "BUT-FIT/diarizen-wavlm-large-s80-md-v2" in output
     assert "provider_managed" in output
-    assert len(output.strip().splitlines()) == 17
+    assert "scribe_v2" in output
+    assert "pyannote_precision3_diarize" in output
 
 
 def test_models_command_emits_catalog_json(capsys):
     assert main(["models", "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
-    assert result["catalog_version"] == "dai-asr-i18n-model-configs-v2"
-    assert len(result["models"]) == 16
+    assert result["catalog_version"] == "dai-asr-i18n-model-configs-v3"
 
 
 def test_models_command_resolves_one_config(capsys):

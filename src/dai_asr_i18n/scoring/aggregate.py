@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from dai_asr_i18n.scoring.core import score_pair
-from dai_asr_i18n.scoring.models import AggregateScore, EditCounts, Metric, RecordAggregate, Score
+from dai_asr_i18n.scoring.models import AggregateScore, EditCounts, Metric, RecordAggregate, Score, capped_errors
 
 _MODEL_IDENTITY_FIELDS = ("model", "model_version", "channel_config")
 
@@ -30,8 +30,8 @@ def _dimension_key(field: str, value: Any) -> tuple[str, Any]:
 def aggregate_scores(scores: Iterable[Score]) -> list[AggregateScore]:
     """Micro-average scores by language/profile/metric using summed sufficient statistics."""
 
-    grouped: dict[tuple[str | None, str, Metric, Metric, str, str, str, str, str], tuple[int, EditCounts]] = (
-        defaultdict(lambda: (0, EditCounts()))
+    grouped: dict[tuple[str | None, str, Metric, Metric, str, str, str, str, str], tuple[int, EditCounts, int]] = (
+        defaultdict(lambda: (0, EditCounts(), 0))
     )
     for score in scores:
         key = (
@@ -45,8 +45,8 @@ def aggregate_scores(scores: Iterable[Score]) -> list[AggregateScore]:
             score.metric_policy,
             score.scoring_policy,
         )
-        items, counts = grouped[key]
-        grouped[key] = (items + 1, counts + score.counts)
+        items, counts, capped = grouped[key]
+        grouped[key] = (items + 1, counts + score.counts, capped + capped_errors(score.counts))
     return [
         AggregateScore(
             language=language,
@@ -60,6 +60,7 @@ def aggregate_scores(scores: Iterable[Score]) -> list[AggregateScore]:
             scoring_policy=scoring_policy,
             items=items,
             counts=counts,
+            capped_numerator=capped,
         )
         for (
             language,
@@ -71,7 +72,7 @@ def aggregate_scores(scores: Iterable[Score]) -> list[AggregateScore]:
             normalization_policy,
             metric_policy,
             scoring_policy,
-        ), (items, counts) in sorted(
+        ), (items, counts, capped) in sorted(
             grouped.items(), key=lambda item: tuple("" if value is None else str(value) for value in item[0])
         )
     ]
@@ -98,7 +99,7 @@ def aggregate_record_scores(
         raise ValueError(f"model identity fields are missing from one or more records: {', '.join(partial_identity)}")
     identity = [field for field in _MODEL_IDENTITY_FIELDS if scored and all(field in record for record, _ in scored)]
     dimensions = identity + [field for field in requested if field not in identity]
-    grouped: dict[tuple[Any, ...], tuple[int, EditCounts]] = defaultdict(lambda: (0, EditCounts()))
+    grouped: dict[tuple[Any, ...], tuple[int, EditCounts, int]] = defaultdict(lambda: (0, EditCounts(), 0))
     for record, score in scored:
         values = tuple(record.get(field) for field in dimensions)
         dimension_keys = tuple(_dimension_key(field, value) for field, value in zip(dimensions, values, strict=True))
@@ -113,11 +114,13 @@ def aggregate_record_scores(
             score.metric_policy,
             score.scoring_policy,
         )
-        items, counts = grouped[key]
-        grouped[key] = (items + 1, counts + score.counts)
+        items, counts, capped = grouped[key]
+        grouped[key] = (items + 1, counts + score.counts, capped + capped_errors(score.counts))
 
     results = []
-    for key, (items, counts) in sorted(grouped.items(), key=lambda item: tuple(str(value) for value in item[0])):
+    for key, (items, counts, capped) in sorted(
+        grouped.items(), key=lambda item: tuple(str(value) for value in item[0])
+    ):
         values = tuple(value for _, value in key[: len(dimensions)])
         (
             language,
@@ -145,6 +148,7 @@ def aggregate_record_scores(
                     scoring_policy=scoring_policy,
                     items=items,
                     counts=counts,
+                    capped_numerator=capped,
                 ),
             )
         )

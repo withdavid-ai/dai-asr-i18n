@@ -1,0 +1,293 @@
+{
+ "source": "davidai-ml silverify-text.ts + silverify.py post-steps, silver key 8826f9422f82ec95 (includes #504), run through bun",
+ "cases": [
+  {
+   "language": "en",
+   "rule": "bracket tag",
+   "input": "so [laughs] we left",
+   "cleaned": "so we left"
+  },
+  {
+   "language": "en",
+   "rule": "bracket tag with words",
+   "input": "so [background noise] we left",
+   "cleaned": "so we left"
+  },
+  {
+   "language": "ja",
+   "rule": "full-width bracket",
+   "input": "そう［笑］です",
+   "cleaned": "そうです"
+  },
+  {
+   "language": "zh",
+   "rule": "corner bracket",
+   "input": "是【笑】的",
+   "cleaned": "是的"
+  },
+  {
+   "language": "en",
+   "rule": "SGML style tag",
+   "input": "I <emph>really</emph> mean it",
+   "cleaned": "I really mean it"
+  },
+  {
+   "language": "en",
+   "rule": "double-brace note",
+   "input": "we {{NOTE: check}} left",
+   "cleaned": "we left"
+  },
+  {
+   "language": "en",
+   "rule": "PRO brace tag",
+   "input": "the {PRO: data} set",
+   "cleaned": "the set"
+  },
+  {
+   "language": "en",
+   "rule": "MIS brace tag",
+   "input": "the {MIS: datta} set",
+   "cleaned": "the set"
+  },
+  {
+   "language": "en",
+   "rule": "bare PRO label",
+   "input": "the PRO: data set",
+   "cleaned": "the data set"
+  },
+  {
+   "language": "fr",
+   "rule": "French SIC label",
+   "input": "le SIC : mot ici",
+   "cleaned": "le mot ici"
+  },
+  {
+   "language": "ru",
+   "rule": "Russian label",
+   "input": "это СКАЗ: слово тут",
+   "cleaned": "это слово тут"
+  },
+  {
+   "language": "hi",
+   "rule": "Hindi label",
+   "input": "यह उच्चार: शब्द है",
+   "cleaned": "यह शब्द है"
+  },
+  {
+   "language": "ko",
+   "rule": "Korean label",
+   "input": "이 발음: 단어 입니다",
+   "cleaned": "이 단어 입니다"
+  },
+  {
+   "language": "ar",
+   "rule": "Arabic :PRO",
+   "input": "هذا كلمة:PRO هنا",
+   "cleaned": "هذا كلمة هنا"
+  },
+  {
+   "language": "en",
+   "rule": "emphasis asterisks",
+   "input": "I *really* mean it",
+   "cleaned": "I really mean it"
+  },
+  {
+   "language": "zh",
+   "rule": "CJK emphasis",
+   "input": "我 *真的* 是",
+   "cleaned": "我真的是"
+  },
+  {
+   "language": "en",
+   "rule": "bare asterisks",
+   "input": "so ******** okay",
+   "cleaned": "so okay"
+  },
+  {
+   "language": "en",
+   "rule": "unintelligible",
+   "input": "so [unintelligible] we left",
+   "cleaned": "so we left"
+  },
+  {
+   "language": "en",
+   "rule": "unintelligible qualifier",
+   "input": "so [unintelligible 2s] we left",
+   "cleaned": "so we left"
+  },
+  {
+   "language": "es",
+   "rule": "localized unintelligible",
+   "input": "y [ininteligible] luego",
+   "cleaned": "y luego"
+  },
+  {
+   "language": "en",
+   "rule": "speaker control fragment",
+   "input": "speaker_A|>",
+   "cleaned": ""
+  },
+  {
+   "language": "en",
+   "rule": "speaker control token",
+   "input": "<|speaker_A|> hello there",
+   "cleaned": "hello there"
+  },
+  {
+   "language": "en",
+   "rule": "double comma",
+   "input": "yes,, okay",
+   "cleaned": "yes, okay"
+  },
+  {
+   "language": "en",
+   "rule": "period comma",
+   "input": ".,okay",
+   "cleaned": "okay"
+  },
+  {
+   "language": "en",
+   "rule": "triple dash",
+   "input": "wait---no",
+   "cleaned": "wait-- no"
+  },
+  {
+   "language": "en",
+   "rule": "double dash",
+   "input": "wait--no",
+   "cleaned": "wait-- no"
+  },
+  {
+   "language": "en",
+   "rule": "dash before period",
+   "input": "wait--.",
+   "cleaned": "wait."
+  },
+  {
+   "language": "en",
+   "rule": "nbsp",
+   "input": "ten dollars",
+   "cleaned": "ten dollars"
+  },
+  {
+   "language": "en",
+   "rule": "question cluster",
+   "input": "what?. okay",
+   "cleaned": "what? okay"
+  },
+  {
+   "language": "en",
+   "rule": "comma digit",
+   "input": "item,5 left",
+   "cleaned": "item, 5 left"
+  },
+  {
+   "language": "en",
+   "rule": "comma no space",
+   "input": "yes,okay",
+   "cleaned": "yes, okay"
+  },
+  {
+   "language": "en",
+   "rule": "decimal comma",
+   "input": "it is 1,5 now",
+   "cleaned": "it is 1,5 now"
+  },
+  {
+   "language": "en",
+   "rule": "exclamation spacing",
+   "input": "wow!okay",
+   "cleaned": "wow! okay"
+  },
+  {
+   "language": "en",
+   "rule": "leading period",
+   "input": ". Hello there",
+   "cleaned": "Hello there"
+  },
+  {
+   "language": "en",
+   "rule": "leading comma",
+   "input": ", hello there",
+   "cleaned": "hello there"
+  },
+  {
+   "language": "ar",
+   "rule": "Arabic orphan comma",
+   "input": "، إمم.",
+   "cleaned": "إمم."
+  },
+  {
+   "language": "ko",
+   "rule": "Korean digit tag",
+   "input": "1 {PRO: 한} 명",
+   "cleaned": "1명"
+  },
+  {
+   "language": "th",
+   "rule": "Thai question",
+   "input": "ทำไม?ครับ",
+   "cleaned": "ทำไม ? ครับ"
+  },
+  {
+   "language": "te",
+   "rule": "Telugu ZWNJ",
+   "input": "హ్మ్ ‌‌ పని",
+   "cleaned": "హ్మ్ పని"
+  },
+  {
+   "language": "zh",
+   "rule": "ZH half-width",
+   "input": "你好,世界.",
+   "cleaned": "你好,世界。"
+  },
+  {
+   "language": "zh",
+   "rule": "ZH six dots",
+   "input": "嗯......好",
+   "cleaned": "嗯……好"
+  },
+  {
+   "language": "ja",
+   "rule": "JA unintelligible spacing",
+   "input": "はい[聞き取り不可]です",
+   "cleaned": "はいです"
+  },
+  {
+   "language": "it",
+   "rule": "Italian elision tag",
+   "input": "l' [laughs] amico",
+   "cleaned": "l'amico"
+  },
+  {
+   "language": "fr",
+   "rule": "French elision tag",
+   "input": "l' [rire] ami",
+   "cleaned": "l'ami"
+  },
+  {
+   "language": "en",
+   "rule": "ellipsis mid",
+   "input": "wait... what",
+   "cleaned": "wait... what"
+  },
+  {
+   "language": "en",
+   "rule": "leading ellipsis digit",
+   "input": "... 99% done",
+   "cleaned": "...99% done"
+  },
+  {
+   "language": "en",
+   "rule": "leading decimal",
+   "input": "about .5% left",
+   "cleaned": "about. 5% left"
+  },
+  {
+   "language": "en",
+   "rule": "unclosed tag opener",
+   "input": "so [laughs we left okay",
+   "cleaned": "so [laughs we left okay"
+  }
+ ]
+}

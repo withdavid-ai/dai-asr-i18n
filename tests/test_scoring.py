@@ -213,3 +213,18 @@ def test_record_aggregation_namespaces_colliding_dimensions():
 def test_record_fields_must_be_strings():
     with pytest.raises(ValueError, match="non-string.*reference"):
         score_records([{"language": "en", "reference": 42, "hypothesis": "forty two"}])
+
+
+def test_score_caps_each_track_before_pooling_as_run_does():
+    looping = {"model": "m", "reference": "hello", "hypothesis": "hello hello hello hello", "language": "en"}
+    exact = {"model": "m", "reference": "good morning", "hypothesis": "good morning", "language": "en"}
+    scored = score_records([looping, exact])
+    row = scored[0][1].to_dict()
+    assert (row["numerator"], row["numerator_uncapped"], row["denominator"], row["value"]) == (1, 3, 1, 1.0)
+    assert row["insertions"] == 3
+    (total,) = aggregate_record_scores(scored)
+    pooled = total.to_dict()
+    assert (pooled["numerator"], pooled["numerator_uncapped"], pooled["denominator"]) == (1, 3, 3)
+    assert total.value == pytest.approx(1 / 3)
+    (ungrouped,) = aggregate_scores(score for _, score in scored)
+    assert ungrouped.numerator == 1

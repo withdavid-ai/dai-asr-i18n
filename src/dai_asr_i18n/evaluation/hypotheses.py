@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from dai_asr_i18n.evaluation._hypothesis_timing import PROTOCOL, _hyp_by_speaker, _hyp_timeline, gemini_timeline
+from dai_asr_i18n.evaluation._hypothesis_timing import (
+    PROTOCOL,
+    _hyp_by_speaker,
+    _hyp_timeline,
+    gemini_timeline,
+    nemotron_diarization_timeline,
+)
 from dai_asr_i18n.evaluation.activity import speaker_word_activity
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
 
 GEMINI_TIMING_POLICY = PROTOCOL
+# Providers whose speaker activity is the model's own diarization timeline, not its words or segments.
+DIARIZATION_TIMELINE_PROVIDERS = frozenset({"nemotron_transcribe35", "nemotron_transcribe35_speakers"})
 
 
 def validate_hypothesis_blob(blob: Mapping) -> None:
@@ -59,9 +67,14 @@ def hypothesis_timeline(blob: Mapping, *, provider: str | None = None) -> tuple[
     Explicit ``provider='gemini_transcribe'`` enables the published reversed-word
     omission policy for mixed audio only. It requires the original provider response
     to match the prepared prediction. All other providers use strict timing validation.
+    Nemotron 3.5 Transcribe (``provider`` in ``DIARIZATION_TIMELINE_PROVIDERS``) uses the
+    model's own diarization timeline instead of its words or segments, as the leaderboard does.
     The result is a speaker-activity timeline for diarization scoring.
     """
     validate_hypothesis_blob(blob)
+    if provider in DIARIZATION_TIMELINE_PROVIDERS:
+        timeline = nemotron_diarization_timeline(blob)
+        return tuple(DiarizationSegment(speaker, start, end) for speaker, start, end in timeline)
     source = blob.get("activity_source", "native_segments")
     if source == "speaker_words":
         if blob.get("physical_channel_blobs"):

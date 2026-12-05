@@ -40,6 +40,21 @@ class EditCounts:
         )
 
 
+def capped_errors(counts: EditCounts) -> int:
+    """One track's errors capped at its reference length (100%), as the leaderboard scores each track."""
+    return min(counts.numerator, counts.denominator) if counts.denominator else counts.numerator
+
+
+def _rate(numerator: int, denominator: int) -> float:
+    if denominator == 0:
+        return 0.0 if numerator == 0 else 1.0
+    return numerator / denominator
+
+
+def capped_error_rate(counts: EditCounts) -> float:
+    return _rate(capped_errors(counts), counts.denominator)
+
+
 @dataclass(frozen=True, slots=True)
 class Score:
     """One normalized reference/hypothesis score and its lineage."""
@@ -59,13 +74,14 @@ class Score:
 
     @property
     def value(self) -> float:
-        return self.counts.error_rate
+        return capped_error_rate(self.counts)
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
         value.pop("counts")
         value.update(asdict(self.counts))
-        value["numerator"] = self.counts.numerator
+        value["numerator"] = capped_errors(self.counts)
+        value["numerator_uncapped"] = self.counts.numerator
         value["denominator"] = self.counts.denominator
         value["value"] = self.value
         return value
@@ -86,16 +102,24 @@ class AggregateScore:
     scoring_policy: str
     items: int
     counts: EditCounts
+    capped_numerator: int | None = None
+
+    @property
+    def numerator(self) -> int:
+        """Sum of each item's capped errors; the raw sum when items were not capped one by one."""
+        return self.counts.numerator if self.capped_numerator is None else self.capped_numerator
 
     @property
     def value(self) -> float:
-        return self.counts.error_rate
+        return _rate(self.numerator, self.counts.denominator)
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
         value.pop("counts")
+        value.pop("capped_numerator")
         value.update(asdict(self.counts))
-        value["numerator"] = self.counts.numerator
+        value["numerator"] = self.numerator
+        value["numerator_uncapped"] = self.counts.numerator
         value["denominator"] = self.counts.denominator
         value["value"] = self.value
         return value
@@ -116,4 +140,4 @@ class RecordAggregate:
         return {"dimensions": dict(self.dimensions), **self.score.to_dict()}
 
 
-__all__ = ["AggregateScore", "EditCounts", "Metric", "RecordAggregate", "Score"]
+__all__ = ["AggregateScore", "EditCounts", "Metric", "RecordAggregate", "Score", "capped_error_rate", "capped_errors"]

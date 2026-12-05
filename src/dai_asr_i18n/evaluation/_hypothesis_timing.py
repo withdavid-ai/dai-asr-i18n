@@ -96,6 +96,25 @@ def _hyp_timeline(blob: dict) -> list[tuple[str, float, float]]:
     return [(i.speaker, i.start_s, i.end_s) for i in intervals]
 
 
+def nemotron_diarization_timeline(blob: dict) -> list[tuple[str, float, float]]:
+    """Nemotron 3.5 Transcribe's own speaker timeline, stored at `provider_meta[*].ctc_timestamps.diarization`.
+
+    The model card recommends this timeline, from the model's diarization head, for evaluating
+    diarization. It does not depend on NeMo's word aligner, so it exists for clips whose word
+    alignment failed. Segments without positive duration are dropped. Returns seconds.
+    """
+    if not blob:
+        return []
+    for metadata in (blob.get("provider_meta") or {}).values():
+        segments = ((metadata.get("ctc_timestamps") or {}).get("diarization")) if isinstance(metadata, dict) else None
+        if segments:
+            intervals = [
+                TimedText(str(s["speaker"]), s["start"], s["end"], "") for s in segments if s["end"] > s["start"]
+            ]
+            return [(i.speaker, i.start_s, i.end_s) for i in intervals]
+    raise ValueError("diarization timeline missing from the stored output")
+
+
 def seconds(value: str | float) -> float:
     result = float(value.removesuffix("s") if isinstance(value, str) else value)
     if not 0 <= result < float("inf"):

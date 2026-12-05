@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-MODEL_CATALOG_VERSION = "dai-asr-i18n-model-configs-v2"
+MODEL_CATALOG_VERSION = "dai-asr-i18n-model-configs-v3"
 
 
 def freeze(value: Any) -> Any:

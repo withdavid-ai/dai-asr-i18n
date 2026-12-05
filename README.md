@@ -10,7 +10,8 @@ DAI-ASR-I18N is a multilingual evaluation toolkit for automatic speech recogniti
 versioned text normalization, offline error-rate scoring, and speaker-attributed metrics without
 requiring model-provider credentials.
 
-Read the [DAI-ASR-I18N blog post](https://research.withdavid.ai/blog/dai-asr-i18n) and explore the
+Read the [DAI-ASR-I18N v2 blog post](https://research.withdavid.ai/blog/merit) (and the
+[v1 post](https://research.withdavid.ai/blog/dai-asr-i18n)) and explore the
 [DAI-ASR-I18N dataset on Hugging Face](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N).
 
 ## Quick start
@@ -46,6 +47,23 @@ result = score_pair("你好世界", "你好世届", language="zh")
 print(result.metric, result.value)  # cer 0.25
 print(result.to_dict())
 ```
+
+### Normalizer versions
+
+Every normalization function (`normalize`, `normalize_with_metadata`, `normalize_pair`, `normalizer_for_language`,
+`normalizer_for_key`, `base_normalizer`, `normalization_manifest`) takes `version="v2"` (the default, this
+release's normalizer) or `version="v1"`, the normalizer the original DAI-ASR-I18N benchmark was scored with.
+No other value is accepted. v1 is the normalizer of every 1.x release, unchanged from the first release (0.5.0)
+through 1.2.0. In 2.x it is the per-language cleanup kept as `base_normalizer`, and a test holds its output to
+1.2.0's on every fixture text in every language. On the command line, use `--normalizer-version v1` with `normalize` and `manifest`.
+
+```python
+assert normalize("(laughs) Call me at (02) 8012-3456, OK?", "en", version="v1") == "call me at 8012 3456 ok"
+```
+
+v1 has no pair rules, so `normalize_pair(..., version="v1")` normalizes each side on its own. Results record
+the version, and v1 results carry the original benchmark's policy ID (`dai-asr-i18n-normalization-v9`). Scoring still uses
+v2.
 
 ## Installation
 
@@ -184,7 +202,8 @@ uv run --locked dai-asr-i18n score --input pairs.jsonl --group-by model --output
 ```
 
 Results include normalized text, edit counts, micro-averaged aggregates, policy identifiers, and
-runtime provenance. Use `--profile whisper_baseline` to compare against stock Whisper
+runtime provenance. Each pair's errors are capped at its reference length (100%) before pooling, as on
+the leaderboard and in `run`; `numerator_uncapped` keeps the raw count. Use `--profile whisper_baseline` to compare against stock Whisper
 normalization, or `--metric wer|cer|ser` to override automatic metric selection where supported.
 
 ## Dataset inference
@@ -241,7 +260,10 @@ export HF_DATASET_REVISION="<FULL_40_CHARACTER_COMMIT_SHA>"
 Add `--revision "$HF_DATASET_REVISION"` to the `dataset pull` command to use that version.
 
 The existing dataset format is supported: `word_alignments` contain speaker IDs and
-aligned words with text, start and end times.
+aligned words with text, start and end times. Release rows can also carry a `version` column
+(`v1` or `v2`) and a `transcript` column: the scored human transcript as `{speaker, text}`
+segments without timings. When a clip has `transcript`, it is the reference for WER, CER and
+cpWER; `word_alignments` still supply the timing for DER.
 
 We provide starter code for running inference on Modal in [`deploy/`](deploy/).
 You can also use your own GPUs or infrastructure, as long as your model outputs plug into
@@ -256,11 +278,12 @@ dataset locale; other language hints use the primary language code. The diarizin
 OpenAI model uses its separate `language` parameter. Changed request protocols require
 a new run directory rather than resuming an incompatible run.
 
-Scoring runs automatically on the connector outputs, using the dataset's supplied aligned
+Scoring runs automatically on the connector outputs, using the dataset's supplied
 references. No published hypotheses or precomputed predictions are required.
 
 The runner writes `scores.jsonl` beside its own inference outputs. Physical channels are
-scored independently; dual-channel scores sum their edit counts and require both channels.
+scored independently; dual-channel scores sum their edit counts, cap the sum at the combined
+reference length, and require both channels.
 Modal shard consolidation combines channels even when they ran on different workers.
 Mixed-audio hybrid models receive speaker-permuted transcript scores and diarization scores;
 diarization-only models receive only diarization scores. The speaker-permuted scores normalize each
@@ -269,16 +292,19 @@ perfect diarization, a mono transcript split by speaker scores exactly as separa
 
 | Metric | Reference / convention |
 |---|---|
-| WER/CER (Vietnamese SER) | Normalized aligned-reference text; language-specific scoring units |
-| cpWER/cpCER/cpSER | Minimum-permutation speaker-attributed mixed-audio text |
+| WER/CER | Normalized `transcript` text (aligned-reference words when a clip has no `transcript`); language-specific scoring units |
+| cpWER/cpCER/cpSER | Minimum-permutation speaker-attributed mixed-audio text, from `transcript` when present |
 | DER, miss, false alarm, confusion | Reference aligned words merged across gaps ≤0.20 s; overlap included |
 | JER | Same aligned speech regions; no collar |
 | Speaker-count accuracy / MAE | Speaker identities in the aligned references |
 
+Semantic WER, which the leaderboard also reports, cannot be reproduced with this repository: it does not
+compute semantic WER.
+
 Default DER has no collar; `_c25` adds a ±0.25-second boundary collar. `_forced` identifies
 aligned-word speech regions. Rates are fractions; DER numerators/denominators use
 speaker-milliseconds. Primary units are CER for Mandarin/Japanese/Korean/Thai and WER
-elsewhere, with Vietnamese whitespace-delimited syllables reported as SER.
+elsewhere. For Vietnamese, WER counts space-separated syllables (`source_metric: ser`).
 
 For Scribe, MAI, Gemini and xAI, hypothesis activity comes from their native word
 timestamps: merge words from the same speaker only when the gap is ≤0.20 seconds.
@@ -287,6 +313,10 @@ native speaker segments. This affects DER, JER and speaker-count inputs only; tr
 text and lexical scoring stay unchanged. Gemini words with reversed timestamps count as
 missing activity, with their text retained for transcript scoring; other invalid timing
 makes the diarization score unavailable.
+For Nemotron 3.5 Transcribe (`provider="nemotron_transcribe35"` or `"nemotron_transcribe35_speakers"`),
+hypothesis activity is the model's own diarization timeline, stored at
+`provider_meta[*].ctc_timestamps.diarization`, as its model card recommends and the leaderboard scores.
+It does not depend on word alignment, so clips whose word alignment failed still get a diarization score.
 MAI's word annotations must cover each speaker's complete text in order. This validation
 allows NFC Unicode equivalence, casefolding, whitespace and punctuation differences;
 it preserves marks, symbols and digits and does not use the scoring normalizer.
@@ -294,9 +324,28 @@ If MAI's phrase text and native words disagree, its speaker-labelled phrase text
 still scored, but timing-dependent scores are unavailable. Empty phrase text uses only
 words actually supplied by MAI. Empty, wordless phrases add no speech activity. Native
 responses and word timestamps are retained unchanged.
+Voxtral's transcript is its speaker segments joined with spaces, as the leaderboard scores it; its
+top-level `text` drops the space where one segment ends and the next begins.
 
-Failed requests remain in `failures.jsonl`; they are never substituted with empty predictions.
-Successful empty outputs are scored as deletions/missed speech. Scoring problems appear in
+Failed requests remain in `failures.jsonl` and, as on the leaderboard, score as 100% error: every
+reference word or character is a deletion in WER, CER and cpWER, and the row in `scores.jsonl` has
+`track_status: failure_100`. They get no DER, JER or speaker-count score. A task that fails before
+its request is sent (for example, unreadable audio) is not scored, and a later successful resume
+replaces the failure.
+Each track's WER, CER and cpWER error count is capped at its reference length (100%), as on the
+leaderboard and in `score`, so a model that loops cannot score above 100%; `numerator_uncapped` keeps
+the raw count.
+Before text scoring, each model transcript segment is cleaned the way the leaderboard cleaned it
+(`dai_asr_i18n.evaluation.model_text`, a port of its transcript cleaner): annotation tags, pronunciation
+labels, emphasis marks and unintelligible markers are removed and punctuation spacing is normalized,
+then the text is normalized and scored. Timing metrics read the uncleaned output.
+Successful empty outputs are scored as deletions/missed speech.
+When a sample's reference is empty and its hypothesis is not, its headline metric's `value` (WER, or CER for zh, ja, ko
+and th; Vietnamese WER counts syllables) divides the
+insertions by the units a reference of the clip's length would hold: the language's reference speaking rate
+per speaker channel, times the clip's minutes, times the speaker channels scored. The rates were measured
+on the ASRBench public set (`dai_asr_i18n/scoring/empty_reference.py`). The row records them as
+`expected_reference_units`. Like every text score it is capped at 100%. Numerators and denominators are unchanged, so pooled rates are unchanged. Scoring problems appear in
 `unavailable` and do not trigger another paid inference request. Resume uses this run's own
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.
 

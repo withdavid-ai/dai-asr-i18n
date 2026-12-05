@@ -686,20 +686,33 @@ def run_inference(
             signature = (type(error).__name__, safe_error)
             consecutive_failures = consecutive_failures + 1 if signature == last_failure_signature else 1
             last_failure_signature = signature
-            _append_jsonl(
-                failures_path,
-                {
-                    "schema_version": 2,
-                    "sample_id": clip.clip_id,
-                    "task_id": task_id,
-                    "language": clip.language,
-                    "channel": channel,
-                    "run_config_sha256": config.digest(),
-                    "error_type": type(error).__name__,
-                    "error": safe_error,
-                    "recorded_at": _utc_now(),
-                },
-            )
+            failure = {
+                "schema_version": 2,
+                "scoring_run_id": scoring_run_id,
+                "sample_id": clip.clip_id,
+                "task_id": task_id,
+                "language": clip.language,
+                "channel": channel,
+                "run_config_sha256": config.digest(),
+                "dataset_source_id": dataset.source_id,
+                "model": config.model.model_id,
+                "error_type": type(error).__name__,
+                "error": safe_error,
+                "recorded_at": _utc_now(),
+            }
+            if task_id is not None:
+                from dai_asr_i18n.evaluation.connector import score_failed_task
+
+                try:
+                    failure["scores"] = score_failed_task(clip, channel, config.model)
+                except Exception as scoring_error:
+                    failure["scores"] = {
+                        "language": clip.language.split("-")[0],
+                        "condition": channel,
+                        "metrics": {},
+                        "unavailable": {"scoring": _safe_error(scoring_error)},
+                    }
+            _append_jsonl(failures_path, failure)
             if consecutive_failures >= SYSTEMATIC_FAILURE_THRESHOLD:
                 abort_reason = (
                     f"aborted after {consecutive_failures} consecutive identical failures: "
@@ -711,12 +724,11 @@ def run_inference(
 
     from dai_asr_i18n.evaluation.connector import write_run_scores
 
-    run_records = (
-        [json.loads(line) for line in hypotheses_path.read_text().splitlines() if line.strip()]
-        if hypotheses_path.exists()
-        else []
+    run_records, failure_records = (
+        [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+        for path in (hypotheses_path, failures_path)
     )
-    write_run_scores(run_records, destination)
+    write_run_scores(run_records, destination, failure_records)
     finished_at = _utc_now()
     successful_total = skipped + completed
     failure_attempts_total = _jsonl_row_count(failures_path)
