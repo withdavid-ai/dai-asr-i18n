@@ -7,7 +7,7 @@ import pytest
 from dai_asr_i18n.evaluation.connector import write_run_scores
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.evaluation.scoring import score_sample
-from dai_asr_i18n.languages import BENCHMARK_LANGUAGES
+from dai_asr_i18n.languages import BENCHMARK_LANGUAGES, metric_selection_for_language
 from dai_asr_i18n.scoring.empty_reference import EMPTY_REFERENCE_UNITS_PER_MINUTE, expected_reference_units
 
 EN_WER = 100.94330967858804
@@ -29,17 +29,15 @@ def blob(text):
     return {"verbatim": {"segments": [{"text": text, "start_ms": 0.0, "end_ms": 1000.0}]}}
 
 
-def test_every_scored_unit_has_a_rate():
-    for language in BENCHMARK_LANGUAGES:
-        units = ["cer"] + (["ser"] if language == "vi" else ["wer"] if language not in {"zh", "ja", "th"} else [])
-        for unit in units:
-            assert (language, unit) in EMPTY_REFERENCE_UNITS_PER_MINUTE
+def test_one_rate_per_language_for_its_headline_metric():
+    expected = {(language, metric_selection_for_language(language).source_metric) for language in BENCHMARK_LANGUAGES}
+    assert set(EMPTY_REFERENCE_UNITS_PER_MINUTE) == expected
 
 
 def test_expected_units_scale_with_rate_length_and_channels():
     assert expected_reference_units("en", "wer", 90.0, speaker_channels=2) == pytest.approx(EN_WER * 1.5 * 2)
     with pytest.raises(ValueError, match="no empty-reference rate"):
-        expected_reference_units("ja", "wer", 60.0, speaker_channels=1)
+        expected_reference_units("en", "cer", 60.0, speaker_channels=1)
     with pytest.raises(ValueError, match="positive duration"):
         expected_reference_units("en", "wer", 0.0, speaker_channels=1)
 
@@ -53,6 +51,9 @@ def test_empty_reference_sample_divides_by_expected_units():
     assert (wer["numerator"], wer["denominator"]) == (2, 0)
     assert wer["expected_reference_units"] == pytest.approx(EN_WER * 2)
     assert wer["value"] == pytest.approx(2 / (EN_WER * 2))
+    # English's headline metric is WER; its CER keeps the usual value.
+    assert result["metrics"]["cer"]["value"] == 1.0
+    assert "expected_reference_units" not in result["metrics"]["cer"]
 
 
 def test_rate_applies_only_to_an_empty_reference_with_output():
