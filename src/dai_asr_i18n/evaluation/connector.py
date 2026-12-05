@@ -1,4 +1,4 @@
-"""Score fresh connector responses against the dataset's aligned references."""
+"""Score fresh connector responses against the dataset's references."""
 
 import json
 from dataclasses import asdict
@@ -15,14 +15,14 @@ from dai_asr_i18n.scoring.diarization import DiarizationSegment
 
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
-    """Use only supplied aligned words, including their unchanged timestamps."""
+    """Take text from the supplied transcript when present, else the aligned words; timing always from aligned words."""
     if set(clip.word_alignments) != set(clip.audio):
         raise ValueError("scoring requires aligned references for every source channel")
     texts, timeline, counts, ordered = {}, [], [], []
     for channel, segments in sorted(clip.word_alignments.items()):
         speaker = channel.removeprefix("ch")
         words = [word for segment in segments for word in segment.words]
-        texts[speaker] = " ".join(word.text for word in words)
+        texts[speaker] = clip.reference_text(channel) if clip.transcript else " ".join(word.text for word in words)
         for word in words:
             if word.end_s > clip.audio[channel].duration_s + 0.05:
                 raise ValueError("reference word exceeds channel duration")
@@ -35,7 +35,7 @@ def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
     return BenchmarkReference(
         language=clip.language.split("-")[0],
         text_by_speaker=texts,
-        mixed_text=" ".join(item[3] for item in sorted(ordered)),
+        mixed_text=clip.reference_text("mono") if clip.transcript else " ".join(item[3] for item in sorted(ordered)),
         speaker_count_timeline=tuple(counts),
         forced_timeline=tuple(timeline),
         evaluation_duration_s=max(a.duration_s for a in clip.audio.values()),

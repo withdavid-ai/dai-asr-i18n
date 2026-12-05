@@ -7,6 +7,8 @@ import pytest
 from test_inference import FakeBackend, _dataset
 
 from dai_asr_i18n.datasets import load_selection
+from dai_asr_i18n.datasets.models import SELECTION_FILENAME
+from dai_asr_i18n.datasets.models import TranscriptSegment as ReleaseTranscriptSegment
 from dai_asr_i18n.evaluation.connector import reference_from_clip, score_connector_output, write_run_scores
 from dai_asr_i18n.inference import Transcript, TranscriptSegment, TranscriptWord, load_run_config
 from dai_asr_i18n.inference.runner import run_inference
@@ -27,6 +29,44 @@ def test_run_scores_fresh_responses_and_resumes_without_calls(tmp_path):
     run_inference(dataset, config, output, backend=backend)
     assert len(backend.calls) == calls
     assert before == (output / "scores.jsonl").read_bytes()
+
+
+def test_run_scores_against_the_release_transcript(tmp_path):
+    dataset = _dataset(tmp_path / "data")
+    selection = dataset / SELECTION_FILENAME
+    row = json.loads(selection.read_text(encoding="utf-8"))
+    row["transcript"] = [{"speaker": 1, "text": "Hello,"}, {"speaker": 2, "text": "hello"}]
+    selection.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    config = replace(load_run_config("whisper-tiny-cpu-smoke"), channels=("ch1", "ch2"))
+    output = tmp_path / "run"
+    run_inference(dataset, config, output, backend=FakeBackend())
+    rows = [json.loads(line) for line in (output / "scores.jsonl").read_text().splitlines()]
+    dual = next(r["result"] for r in rows if r["result"]["condition"] == "dual")
+    assert dual["metrics"]["wer"]["value"] == 0
+    assert dual["metrics"]["wer"]["denominator"] == 2
+
+
+def test_release_transcript_text_scores_with_aligned_timing(tmp_path):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    clip = replace(
+        clip, transcript=(ReleaseTranscriptSegment("ch1", "Hello,"), ReleaseTranscriptSegment("ch2", "there."))
+    )
+    reference = reference_from_clip(clip)
+    assert reference.text_by_speaker == {"1": "Hello,", "2": "there."}
+    assert reference.mixed_text == "Hello, there."
+    assert [(s.start_s, s.end_s) for s in reference.forced_timeline] == [(0.001, 0.004), (0.006, 0.009)]
+    model = load_run_config("openai-gpt-4o-transcribe-diarize").model
+    transcript = Transcript(
+        text="hello there",
+        segments=(
+            TranscriptSegment("hello", 0.001, 0.004, speaker="A"),
+            TranscriptSegment("there", 0.006, 0.009, speaker="B"),
+        ),
+    )
+    result = score_connector_output(clip, transcript, "mono", model)
+    assert result["metrics"]["wer"]["value"] == 0
+    assert result["metrics"]["cpwer"]["value"] == 0
+    assert result["metrics"]["der_forced"]["value"] == 0
 
 
 def test_native_forced_regions_and_hybrid_scores(tmp_path):
