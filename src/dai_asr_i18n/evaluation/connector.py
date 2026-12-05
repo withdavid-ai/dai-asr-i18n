@@ -12,6 +12,7 @@ from dai_asr_i18n.inference.base import Transcript
 from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
 from dai_asr_i18n.scoring import score_pair
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
+from dai_asr_i18n.scoring.empty_reference import sample_metric
 
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
@@ -101,12 +102,19 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
                 counts = score_pair(
                     reference.text_by_speaker[channel[2:]], transcript.text, language=language, metric=unit
                 ).counts
-                metrics[unit] = {
-                    **asdict(counts),
-                    "numerator": counts.numerator,
-                    "denominator": counts.denominator,
-                    "value": counts.error_rate,
-                }
+                # One physical channel is one speaker channel, scored over the clip's length.
+                metrics[unit] = sample_metric(
+                    {
+                        **asdict(counts),
+                        "numerator": counts.numerator,
+                        "denominator": counts.denominator,
+                        "value": counts.error_rate,
+                    },
+                    language,
+                    unit,
+                    reference.evaluation_duration_s,
+                    speaker_channels=1,
+                )
         return {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
     word_activity = model.backend in {"elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
     blob = _blob(
@@ -155,8 +163,16 @@ def write_run_scores(records: list[dict], destination: Path) -> None:
         metrics = {}
         for name in left["result"]["metrics"].keys() & right["result"]["metrics"].keys():
             a, b = left["result"]["metrics"][name], right["result"]["metrics"][name]
-            combined = {k: a[k] + b[k] for k in a if k != "value"}
-            combined["value"] = combined["numerator"] / combined["denominator"] if combined["denominator"] else None
+            combined = {k: a.get(k, 0) + b.get(k, 0) for k in a.keys() | b.keys() if k != "value"}
+            expected = combined.pop("expected_reference_units", 0)
+            if combined["denominator"]:
+                combined["value"] = combined["numerator"] / combined["denominator"]
+            elif combined["numerator"] and expected:
+                # Both references empty: both channels' expected units, as score_sample does for the clip.
+                combined["expected_reference_units"] = expected
+                combined["value"] = combined["numerator"] / expected
+            else:
+                combined["value"] = None
             metrics[name] = combined
         unavailable = {ch: row["result"]["unavailable"] for ch, row in channels.items() if row["result"]["unavailable"]}
         output.append(

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A single sample whose reference is empty and whose hypothesis is not gets a WER, CER or SER `value` of its
+  insertions over `expected_reference_units`: the language's reference speaking rate per speaker channel,
+  measured on the ASRBench public set, times the clip's minutes and the speaker channels scored. Before, the
+  value was 1.0 (`score_sample`) or null (`run`'s dual rows). Numerators, denominators and pooled rates are
+  unchanged; cpWER/cpCER/cpSER are unchanged.
+
 ## 2.1.0
 
 Scores are not comparable with 2.0.0: the normalization policy changed (`dai-asr-i18n-normalization-v11`).
