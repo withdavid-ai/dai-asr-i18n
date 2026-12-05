@@ -90,6 +90,20 @@ def _blob(
     }
 
 
+TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+
+
+def _cap_text_metrics(result: dict) -> dict:
+    """Cap each track's text error at its reference length (100%), as the leaderboard does."""
+    for name, value in result["metrics"].items():
+        if name in TEXT_METRICS:
+            value["numerator_uncapped"] = value["numerator"]
+            if value["denominator"] and value["numerator"] > value["denominator"]:
+                value["numerator"] = value["denominator"]
+                value["value"] = 1.0
+    return result
+
+
 def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel: str, model) -> dict:
     """Called immediately after inference; scoring failure never retries inference."""
     reference = reference_from_clip(clip)
@@ -108,7 +122,9 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
                     "denominator": counts.denominator,
                     "value": counts.error_rate,
                 }
-        return {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
+        return _cap_text_metrics(
+            {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
+        )
     word_activity = model.backend in {"elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
     blob = _blob(
         transcript,
@@ -124,10 +140,7 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         diarizes=model.diarizes,
         provider="gemini_transcribe" if model.backend == "gemini-transcribe" else None,
     )
-    return result
-
-
-TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+    return _cap_text_metrics(result)
 
 
 def score_failed_task(clip: BenchmarkClip, channel: str, model) -> dict:

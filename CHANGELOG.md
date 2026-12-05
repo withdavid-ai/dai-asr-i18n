@@ -9,6 +9,8 @@
   `word_alignments`.
 - `run` scores a failed request as 100% error in WER, CER and cpWER (`track_status: failure_100` in
   `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
+- `run` caps each track's WER, CER and cpWER at 100% of its reference length, as the leaderboard does;
+  `numerator_uncapped` keeps the raw error count.
 
 ## 2.1.0
 

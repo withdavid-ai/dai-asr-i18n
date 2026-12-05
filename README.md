@@ -303,6 +303,8 @@ reference word or character is a deletion in WER, CER and cpWER, and the row in 
 `track_status: failure_100`. They get no DER, JER or speaker-count score. A task that fails before
 its request is sent (for example, unreadable audio) is not scored, and a later successful resume
 replaces the failure.
+Each track's WER, CER and cpWER error count is capped at its reference length (100%), as on the
+leaderboard, so a model that loops cannot score above 100%; `numerator_uncapped` keeps the raw count.
 Successful empty outputs are scored as deletions/missed speech. Scoring problems appear in
 `unavailable` and do not trigger another paid inference request. Resume uses this run's own
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.

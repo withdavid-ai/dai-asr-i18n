@@ -103,6 +103,16 @@ def test_failed_mixed_audio_requests_get_full_text_error_and_no_der(tmp_path):
     assert result["unavailable"] == {"diarization": "inference failed"}
 
 
+def test_run_text_errors_are_capped_at_the_reference_length(tmp_path):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    model = load_run_config("whisper-tiny-cpu-smoke").model
+    wer = score_connector_output(clip, Transcript(text="hello hello hello"), "ch1", model)["metrics"]["wer"]
+    assert (wer["insertions"], wer["numerator_uncapped"]) == (2, 2)
+    assert (wer["numerator"], wer["denominator"], wer["value"]) == (1, 1, 1.0)
+    exact = score_connector_output(clip, Transcript(text="hello"), "ch1", model)["metrics"]["wer"]
+    assert (exact["numerator"], exact["numerator_uncapped"], exact["value"]) == (0, 0, 0)
+
+
 def test_native_forced_regions_and_hybrid_scores(tmp_path):
     clip = load_selection(_dataset(tmp_path / "data")).clips[0]
     reference = reference_from_clip(clip)
