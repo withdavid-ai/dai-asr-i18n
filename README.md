@@ -272,7 +272,7 @@ perfect diarization, a mono transcript split by speaker scores exactly as separa
 
 | Metric | Reference / convention |
 |---|---|
-| WER/CER (Vietnamese SER) | Normalized `transcript` text (aligned-reference words when a clip has no `transcript`); language-specific scoring units |
+| WER/CER | Normalized `transcript` text (aligned-reference words when a clip has no `transcript`); language-specific scoring units |
 | cpWER/cpCER/cpSER | Minimum-permutation speaker-attributed mixed-audio text, from `transcript` when present |
 | DER, miss, false alarm, confusion | Reference aligned words merged across gaps ≤0.20 s; overlap included |
 | JER | Same aligned speech regions; no collar |
@@ -281,7 +281,7 @@ perfect diarization, a mono transcript split by speaker scores exactly as separa
 Default DER has no collar; `_c25` adds a ±0.25-second boundary collar. `_forced` identifies
 aligned-word speech regions. Rates are fractions; DER numerators/denominators use
 speaker-milliseconds. Primary units are CER for Mandarin/Japanese/Korean/Thai and WER
-elsewhere, with Vietnamese whitespace-delimited syllables reported as SER.
+elsewhere. For Vietnamese, WER counts space-separated syllables (`source_metric: ser`).
 
 For Scribe, MAI, Gemini and xAI, hypothesis activity comes from their native word
 timestamps: merge words from the same speaker only when the gap is ≤0.20 seconds.
