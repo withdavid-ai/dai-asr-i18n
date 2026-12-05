@@ -11,7 +11,7 @@ from dai_asr_i18n.normalization import canonical_profile, normalize_pair, normal
 from dai_asr_i18n.policies import METRIC_POLICY_VERSION, SCORING_POLICY_VERSION
 from dai_asr_i18n.scoring.alignment import align_tokens, tokens_for_metric
 from dai_asr_i18n.scoring.core import _resolve_metric
-from dai_asr_i18n.scoring.models import EditCounts
+from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
 
 PermutationMetric = Literal["cpwer", "cpcer", "cpser"]
 SpeakerAssignment = tuple[tuple[str | None, str | None], ...]
@@ -38,14 +38,15 @@ class PermutationScore:
 
     @property
     def value(self) -> float:
-        return self.counts.error_rate
+        return capped_error_rate(self.counts)
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
         value.pop("counts")
         value.update(asdict(self.counts))
         value["speaker_assignment"] = [list(pair) for pair in self.speaker_assignment]
-        value["numerator"] = self.counts.numerator
+        value["numerator"] = capped_errors(self.counts)
+        value["numerator_uncapped"] = self.counts.numerator
         value["denominator"] = self.counts.denominator
         value["value"] = self.value
         return value

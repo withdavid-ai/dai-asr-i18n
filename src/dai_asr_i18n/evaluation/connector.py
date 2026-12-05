@@ -13,6 +13,7 @@ from dai_asr_i18n.inference.base import Transcript
 from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
 from dai_asr_i18n.scoring import score_pair
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
+from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
 
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
@@ -97,10 +98,10 @@ def _cap_text_metrics(result: dict) -> dict:
     """Cap each track's text error at its reference length (100%), as the leaderboard does."""
     for name, value in result["metrics"].items():
         if name in TEXT_METRICS:
+            counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
             value["numerator_uncapped"] = value["numerator"]
-            if value["denominator"] and value["numerator"] > value["denominator"]:
-                value["numerator"] = value["denominator"]
-                value["value"] = 1.0
+            value["numerator"] = capped_errors(counts)
+            value["value"] = capped_error_rate(counts)
     return result
 
 
