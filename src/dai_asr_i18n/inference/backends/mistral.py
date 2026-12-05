@@ -86,7 +86,7 @@ class MistralVoxtralBackend(HostedBackend):
         if _lexical_coverage_key(data["text"]) != _lexical_coverage_key(segment_text):
             raise ValueError("Voxtral speaker segments do not cover the returned transcript")
         return Transcript(
-            text=data["text"],
+            text=" ".join(segment.text.strip() for segment in segments),
             language=data.get("language") or (language.split("-")[0] if language else None),
             segments=tuple(segments),
             metadata={

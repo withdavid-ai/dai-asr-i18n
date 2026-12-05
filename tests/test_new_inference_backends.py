@@ -116,6 +116,32 @@ def test_mistral_voxtral_uploads_local_file_and_parses_speakers(tmp_path: Path, 
     assert not any(name == "language" for name, _ in captured["files"])
 
 
+def test_mistral_voxtral_text_keeps_the_space_between_segments(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    def post(*args, **kwargs):
+        return Response(
+            {
+                "model": "voxtral-mini-2602",
+                "text": "Oh.Oh, down.yes",
+                "language": "en",
+                "segments": [
+                    {"text": "Oh.", "start": 0.0, "end": 0.4, "speaker_id": "0"},
+                    {"text": "Oh, down.", "start": 0.5, "end": 1.0, "speaker_id": "1"},
+                    {"text": "yes", "start": 1.1, "end": 1.4, "speaker_id": "0"},
+                ],
+            }
+        )
+
+    monkeypatch.setattr("dai_asr_i18n.inference.backends.mistral.require_httpx", lambda: SimpleNamespace(post=post))
+    monkeypatch.setattr("dai_asr_i18n.inference.backends.hosted.require_httpx", lambda: SimpleNamespace())
+    backend = MistralVoxtralBackend(
+        load_run_config("mistral-voxtral-mini-transcribe-2").model,
+        credentials={"MISTRAL_API_KEY": "x"},
+    )
+    result = backend.transcribe(_audio(tmp_path / "audio.wav"), language="en")
+    assert result.text == "Oh. Oh, down. yes"
+    assert result.metadata["segment_text_matches_top_level"] is True
+
+
 def test_mistral_voxtral_rejects_missing_lexical_segment_content(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     def post(*args, **kwargs):
         return Response(

@@ -324,6 +324,8 @@ If MAI's phrase text and native words disagree, its speaker-labelled phrase text
 still scored, but timing-dependent scores are unavailable. Empty phrase text uses only
 words actually supplied by MAI. Empty, wordless phrases add no speech activity. Native
 responses and word timestamps are retained unchanged.
+Voxtral's transcript is its speaker segments joined with spaces, as the leaderboard scores it; its
+top-level `text` drops the space where one segment ends and the next begins.
 
 Failed requests remain in `failures.jsonl` and, as on the leaderboard, score as 100% error: every
 reference word or character is a deletion in WER, CER and cpWER, and the row in `scores.jsonl` has
