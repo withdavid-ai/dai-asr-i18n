@@ -104,6 +104,7 @@ python -m pip install ".[speaker]"        # speaker-attributed and diarization m
 python -m pip install ".[audio,speaker]"
 python -m pip install ".[audio,local]"    # local inference
 python -m pip install ".[audio,hosted]"   # hosted APIs
+python -m pip install ".[audio,hosted,aws]"  # Amazon Nova 2 Sonic (Python 3.12 or later)
 ```
 
 ## Features
@@ -266,6 +267,17 @@ segments without timings. When a clip has `transcript`, it is the reference for 
 cpWER; `word_alignments` still supply the timing for DER.
 
 We provide starter code for running inference on Modal in [`deploy/`](deploy/).
+Open-weight models other than Whisper and Qwen each need their own GPU image. Choose one with
+`DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite` or
+`sov`); the image pins the checkpoint revision and runtime the leaderboard used:
+
+```bash
+DAI_ASR_I18N_MODAL_STACK=parakeet uv run --locked --extra modal modal run deploy/modal_run.py \
+  --repo-id davidai-labs/DAI-ASR-I18N --revision "$HF_DATASET_REVISION" --config parakeet-tdt-0.6b-v3
+```
+
+Cohere Transcribe's checkpoint is gated on Hugging Face (terms accepted automatically): put `HF_TOKEN` in
+the Modal secret before building the `cohere` image.
 You can also use your own GPUs or infrastructure, as long as your model outputs plug into
 the same scoring framework. You’ll need your own API keys for hosted providers and a Modal
 account if you use the Modal runners. The [run profiles](src/dai_asr_i18n/run_configs/)

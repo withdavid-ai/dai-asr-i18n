@@ -44,6 +44,14 @@ audio = [
   "numpy==2.4.6",
   "soxr==1.1.0",
 ]
+aws = [
+  "aws-sdk-bedrock-runtime[awscrt]==0.12.0; python_version >= '3.12'",
+  "boto3==1.43.29",
+  "numpy==2.4.6",
+  "smithy-aws-core==0.12.0; python_version >= '3.12'",
+  "smithy-http[awscrt]==0.6.0; python_version >= '3.12'",
+  "soxr==1.1.0",
+]
 hosted = [
   "google-genai==2.23.0",
   "httpx==0.28.1",

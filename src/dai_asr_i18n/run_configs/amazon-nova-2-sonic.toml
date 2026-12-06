@@ -1,0 +1,19 @@
+# Executable inference run profile.
+schema_version = 1
+name = "amazon-nova-2-sonic-us-west-2-v1"
+channels = ["ch1", "ch2"]
+sample_rate_hz = 16000
+
+[model]
+backend = "nova-sonic"
+model_id = "amazon.nova-2-sonic-v1:0"
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+region = "us-west-2"
+stream_speed = 1.0
+max_input_s = 400.0
+window_target_factor = 0.98
+session_timeout_s = 470.0

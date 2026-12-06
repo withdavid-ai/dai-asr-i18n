@@ -12,7 +12,22 @@ from dai_asr_i18n.inference.config import ModelConfig
 
 ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text"
 _LANGUAGE_ALIASES = {"tl": "fil"}
-_OPTIONS = {"diarize", "timestamps_granularity", "temperature", "seed", "tag_audio_events"}
+_BOOL_OPTIONS = {
+    "diarize",
+    "tag_audio_events",
+    "no_verbatim",
+    "use_multi_channel",
+    "use_speaker_library",
+    "detect_speaker_roles",
+    "webhook",
+}
+_OPTIONS = _BOOL_OPTIONS | {"timestamps_granularity", "temperature", "seed", "file_format", "language_code_format"}
+# ISO 639-3 codes for the benchmark languages, sent when language_code_format = "iso639-3".
+_ISO639_3 = {
+    "ar": "ara", "bn": "ben", "de": "deu", "en": "eng", "es": "spa", "fil": "fil", "fr": "fra", "hi": "hin",
+    "id": "ind", "it": "ita", "ja": "jpn", "ko": "kor", "mr": "mar", "pt": "por", "ru": "rus", "ta": "tam",
+    "te": "tel", "th": "tha", "tr": "tur", "vi": "vie", "zh": "zho",
+}  # fmt: skip
 
 
 class ElevenLabsBackend(HostedBackend):
@@ -27,13 +42,17 @@ class ElevenLabsBackend(HostedBackend):
             raise ValueError(f"unsupported ElevenLabs options: {', '.join(sorted(unknown))}")
         if "ELEVENLABS_API_KEY" not in config.environment:
             raise ValueError("ElevenLabs configs must declare ELEVENLABS_API_KEY")
-        for option in ("diarize", "tag_audio_events"):
+        for option in sorted(_BOOL_OPTIONS):
             if option in config.options and not isinstance(config.options[option], bool):
                 raise ValueError(f"ElevenLabs {option} must be true or false")
         if config.diarizes and config.options.get("diarize") is not True:
             raise ValueError("ElevenLabs diarization configs must set diarize = true")
         if config.options.get("timestamps_granularity") not in {None, "word", "character"}:
             raise ValueError("ElevenLabs timestamps_granularity must be word or character")
+        if config.options.get("file_format") not in {None, "other", "pcm_s16le_16"}:
+            raise ValueError("ElevenLabs file_format must be other or pcm_s16le_16")
+        if config.options.get("language_code_format", "iso639-1") not in {"iso639-1", "iso639-3"}:
+            raise ValueError("ElevenLabs language_code_format must be iso639-1 or iso639-3")
         if "seed" in config.options and (
             isinstance(config.options["seed"], bool) or not isinstance(config.options["seed"], int)
         ):
@@ -49,7 +68,12 @@ class ElevenLabsBackend(HostedBackend):
         httpx = require_httpx()
         code = language.split("-")[0].lower() if language else None
         code = _LANGUAGE_ALIASES.get(code, code)
-        parameters = {"model_id": self.config.model_id, **self.config.options}
+        options = dict(self.config.options)
+        if options.pop("language_code_format", "iso639-1") == "iso639-3" and code:
+            if code not in _ISO639_3:
+                raise ValueError(f"no ISO 639-3 code configured for language {code!r}")
+            code = _ISO639_3[code]
+        parameters = {"model_id": self.config.model_id, **options}
         if code:
             parameters["language_code"] = code
         media_type = mimetypes.guess_type(audio_path.name)[0] or "application/octet-stream"

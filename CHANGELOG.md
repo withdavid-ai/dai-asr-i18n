@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- Run profiles for the leaderboard models that had none. Each sends the request the leaderboard run sent:
+  - Hosted: AssemblyAI STT 3.7 (`assemblyai-stt-3.7`), Azure LLM Speech with the verbatim prompt
+    (`azure-llm-speech-verbatim-prompt`), Amazon Nova 2 Sonic in us-west-2 (`amazon-nova-2-sonic`), Reson8
+    Rumble-2 (`reson8-rumble-2`), Scribe v3 (`elevenlabs-scribe-v3`), and Voxtral Mini and Small Transcribe 3.0
+    (`mistral-voxtral-mini-transcribe-3.0`, `mistral-voxtral-small-transcribe-3.0`).
+  - Open weights, at the leaderboard's checkpoint revisions: Parakeet TDT 0.6B v3 (`parakeet-tdt-0.6b-v3`),
+    Nemotron 3.5 ASR (`nemotron-3.5-asr-streaming-0.6b`), Nemotron 3.5 Transcribe
+    (`nemotron-3.5-transcribe-30b-a4b`, separate channels only), Cohere Transcribe 03-2026
+    (`cohere-transcribe-03-2026`), Granite Speech 5.0 2B (`granite-speech-5.0-2b`) and SOV-Transcribe-1
+    (`sov-transcribe-1`).
+- Ten new backends: `assemblyai`, `azure-llm-speech`, `nova-sonic`, `reson8`, `nemo-parakeet-tdt`,
+  `nemo-nemotron-asr`, `nemotron35-transcribe-vllm`, `cohere-transcribe-vllm`, `granite-speech-vllm` and
+  `sov-transcribe-vllm`.
+- The Voxtral backend sends `temperature` and `stream` only when a profile sets them, and takes
+  `timestamp_field` (`timestamp_granularities` or `timestamp_granularities[]`). The Voxtral Mini Transcribe 2
+  request is unchanged.
+- The ElevenLabs backend accepts `no_verbatim`, `use_multi_channel`, `use_speaker_library`,
+  `detect_speaker_roles`, `webhook`, `file_format` and `language_code_format` (`iso639-1`, the default, or
+  `iso639-3`).
+- The model catalog adds the 11 models above. Parakeet v3 and Nemotron 3.5 ASR are now pinned to a checkpoint
+  revision and checksum.
+- New `aws` extra for Nova 2 Sonic (Bedrock bidirectional streaming; Python 3.12 or later).
+- `deploy/modal_run.py` dispatches the new hosted backends, and builds one open-weight GPU image per run
+  with `DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite`,
+  `sov`).
+
 ## 2.2.0
 
 Scores are not comparable with 2.1.0: the scoring policy changed (`dai-asr-i18n-offline-scoring-v5`). A run

@@ -1,0 +1,28 @@
+schema_version = 1
+key = "granite_speech_5_2b"
+display_name = "Granite Speech 5.0 2B"
+task = "asr"
+execution = "local"
+access = "open"
+provider = "IBM"
+model_id = "ibm-granite/granite-speech-5.0-2b"
+model_revision = "981601698173ac1a71fe6838b127d8e54f8cf682"
+reproducibility = "pinned"
+language_policy = "explicit"
+languages = ["en", "fr", "de", "es", "pt", "ja"]
+channels = ["ch1", "ch2"]
+transcribes = true
+diarizes = false
+credentials = []
+
+[parameters]
+runtime = "vllm==0.23.0"
+gpu = "L4"
+device = "cuda:0"
+dtype = "bfloat16"
+language_hint = true
+temperature = 0.0
+max_model_len = 16384
+max_input_s = 120.0
+window_target_factor = 0.98
+windowing = "audio_energy"

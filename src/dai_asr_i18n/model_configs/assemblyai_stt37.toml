@@ -1,0 +1,22 @@
+schema_version = 1
+key = "assemblyai_stt37"
+display_name = "AssemblyAI STT 3.7"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "AssemblyAI"
+model_id = "assemblyai-stt-3-7"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "mr"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["ASSEMBLYAI_API_KEY"]
+
+[parameters]
+endpoint = "https://api.assemblyai.com/v2/transcript"
+input = "upload"
+speech_models = ["assemblyai-stt-3-7"]
+speaker_labels = true
+language_hint = true

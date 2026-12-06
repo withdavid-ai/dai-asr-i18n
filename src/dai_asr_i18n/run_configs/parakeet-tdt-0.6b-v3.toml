@@ -1,0 +1,27 @@
+# Executable inference run profile.
+schema_version = 1
+name = "parakeet-tdt-0.6b-v3-local256-v1"
+channels = ["ch1", "ch2"]
+sample_rate_hz = 16000
+
+[model]
+backend = "nemo-parakeet-tdt"
+model_id = "nvidia/parakeet-tdt-0.6b-v3"
+revision = "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+device = "cuda"
+compute_type = "float32"
+authenticated = false
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+checkpoint_filename = "parakeet-tdt-0.6b-v3.nemo"
+checkpoint_sha256 = "3cbdc85877e668ca7b82d0d56770eb1fac76691f55d6b97545e8d61ca588d10d"
+attention_model = "rel_pos_local_attn"
+attention_context = [256, 256]
+decoding_strategy = "greedy_batch"
+batch_size = 1
+timestamps = true
+float32_matmul_precision = "highest"
+language_hint = false

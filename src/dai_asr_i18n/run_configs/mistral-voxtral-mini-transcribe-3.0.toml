@@ -1,0 +1,19 @@
+# Executable inference run profile.
+schema_version = 1
+name = "mistral-voxtral-mini-transcribe-3.0-v1"
+channels = ["ch1", "ch2", "mono"]
+sample_rate_hz = 16000
+
+[model]
+backend = "mistral-voxtral"
+model_id = "voxtral-mini-transcribe-3-0"
+environment = ["MISTRAL_API_KEY"]
+transcribes = true
+diarizes = true
+
+[model.options]
+# Matches the leaderboard request: no temperature, stream or language fields.
+diarize = true
+timestamp_granularities = ["segment"]
+timestamp_field = "timestamp_granularities[]"
+language_hint = false

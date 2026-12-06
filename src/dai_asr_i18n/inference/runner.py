@@ -21,16 +21,26 @@ from dai_asr_i18n.datasets import DatasetSelection, load_selection, verify_selec
 from dai_asr_i18n.datasets.models import AudioAsset, BenchmarkClip
 from dai_asr_i18n.datasets.validation import sha256_file
 from dai_asr_i18n.inference.backends import (
+    AssemblyAIBackend,
+    AzureLlmSpeechBackend,
+    CohereTranscribeBackend,
     DeepgramBackend,
     ElevenLabsBackend,
     FasterWhisperBackend,
     GeminiTranscribeBackend,
+    GraniteSpeechBackend,
     MaiTranscribeBackend,
     MetaMuseBackend,
     MistralVoxtralBackend,
+    Nemotron35TranscribeBackend,
+    NemotronStreamingAsrBackend,
+    NovaSonicBackend,
     OpenAITranscriptionBackend,
+    ParakeetTdtBackend,
     PyannoteApiBackend,
     Qwen3AsrBackend,
+    Reson8Backend,
+    SovTranscribeBackend,
     XaiGrokBackend,
 )
 from dai_asr_i18n.inference.base import InferenceBackend
@@ -85,16 +95,26 @@ def _safe_error(error: Exception) -> str:
 
 def _backend_for(config: RunConfig) -> InferenceBackend:
     backends = {
+        "assemblyai": AssemblyAIBackend,
+        "azure-llm-speech": AzureLlmSpeechBackend,
+        "cohere-transcribe-vllm": CohereTranscribeBackend,
         "deepgram": DeepgramBackend,
         "elevenlabs": ElevenLabsBackend,
         "faster-whisper": FasterWhisperBackend,
         "gemini-transcribe": GeminiTranscribeBackend,
+        "granite-speech-vllm": GraniteSpeechBackend,
         "mai-transcribe": MaiTranscribeBackend,
         "meta-muse": MetaMuseBackend,
         "mistral-voxtral": MistralVoxtralBackend,
+        "nemo-nemotron-asr": NemotronStreamingAsrBackend,
+        "nemo-parakeet-tdt": ParakeetTdtBackend,
+        "nemotron35-transcribe-vllm": Nemotron35TranscribeBackend,
+        "nova-sonic": NovaSonicBackend,
         "openai-transcription": OpenAITranscriptionBackend,
         "pyannote-api": PyannoteApiBackend,
         "qwen3-asr": Qwen3AsrBackend,
+        "reson8": Reson8Backend,
+        "sov-transcribe-vllm": SovTranscribeBackend,
         "xai-grok": XaiGrokBackend,
     }
     backend = backends.get(config.model.backend)

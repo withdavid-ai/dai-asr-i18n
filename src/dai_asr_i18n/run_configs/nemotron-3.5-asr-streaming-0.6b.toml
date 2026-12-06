@@ -1,0 +1,26 @@
+# Executable inference run profile.
+schema_version = 1
+name = "nemotron-3.5-asr-streaming-0.6b-1120ms-v1"
+channels = ["ch1", "ch2"]
+sample_rate_hz = 16000
+
+[model]
+backend = "nemo-nemotron-asr"
+model_id = "nvidia/nemotron-3.5-asr-streaming-0.6b"
+revision = "ea30d66debe3740a08b573244286791d423d6b3e"
+device = "cuda"
+compute_type = "float32"
+authenticated = false
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+checkpoint_filename = "nemotron-3.5-asr-streaming-0.6b.nemo"
+checkpoint_sha256 = "210214ed94039bf6bfbb9a047c7fa289628db75b103e2bf6381fa78285436a74"
+latency = "1120ms"
+attention_context = [56, 13]
+language_prompt = true
+timestamps = true
+cuda_graph_decoder = false
+batch_size = 1

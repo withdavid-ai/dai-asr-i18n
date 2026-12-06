@@ -12,7 +12,9 @@ from dai_asr_i18n.inference.base import Transcript, TranscriptSegment
 from dai_asr_i18n.inference.config import ModelConfig
 
 ENDPOINT = "https://api.mistral.ai/v1/audio/transcriptions"
-_OPTIONS = {"diarize", "timestamp_granularities", "temperature", "stream", "language_hint"}
+_OPTIONS = {"diarize", "timestamp_granularities", "timestamp_field", "temperature", "stream", "language_hint"}
+# Form field names the endpoint accepts for the timestamp granularity list.
+_TIMESTAMP_FIELDS = {"timestamp_granularities", "timestamp_granularities[]"}
 
 
 def _lexical_coverage_key(text: str) -> str:
@@ -34,21 +36,25 @@ class MistralVoxtralBackend(HostedBackend):
             raise ValueError(f"unsupported Voxtral options: {', '.join(sorted(unknown))}")
         if "MISTRAL_API_KEY" not in config.environment:
             raise ValueError("Voxtral configs must declare MISTRAL_API_KEY")
+        if config.options.get("timestamp_field", "timestamp_granularities") not in _TIMESTAMP_FIELDS:
+            raise ValueError("Voxtral timestamp_field must be timestamp_granularities or timestamp_granularities[]")
 
     def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
         httpx = require_httpx()
-        parameters = {
-            "model": self.config.model_id,
-            "diarize": bool(self.config.options.get("diarize", True)),
-            "temperature": float(self.config.options.get("temperature", 0.0)),
-            "stream": bool(self.config.options.get("stream", False)),
-        }
-        granularities = list(self.config.options.get("timestamp_granularities", ["segment"]))
+        options = self.config.options
+        parameters = {"model": self.config.model_id, "diarize": bool(options.get("diarize", True))}
+        # Sent only when the profile sets them, so a profile can match a request that leaves them to the API.
+        if "temperature" in options:
+            parameters["temperature"] = float(options["temperature"])
+        if "stream" in options:
+            parameters["stream"] = bool(options["stream"])
+        granularities = list(options.get("timestamp_granularities", ["segment"]))
+        timestamp_field = options.get("timestamp_field", "timestamp_granularities")
         fields = [
             (name, (None, json.dumps(value) if not isinstance(value, str) else value))
             for name, value in parameters.items()
         ]
-        fields.extend(("timestamp_granularities", (None, str(value))) for value in granularities)
+        fields.extend((timestamp_field, (None, str(value))) for value in granularities)
         if self.config.options.get("language_hint") and language:
             fields.append(("language", (None, language.split("-")[0].lower())))
         fields.append(("file", (audio_path.name, audio_path.read_bytes(), "audio/wav")))
@@ -92,7 +98,7 @@ class MistralVoxtralBackend(HostedBackend):
             metadata={
                 "request": {
                     "endpoint": ENDPOINT,
-                    "parameters": {**parameters, "timestamp_granularities": granularities},
+                    "parameters": {**parameters, timestamp_field: granularities},
                 },
                 "segment_text_matches_top_level": exact_coverage,
             },

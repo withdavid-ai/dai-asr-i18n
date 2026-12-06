@@ -1,0 +1,27 @@
+# Executable inference run profile.
+schema_version = 1
+name = "elevenlabs-scribe-v3-v1"
+channels = ["ch1", "ch2", "mono"]
+sample_rate_hz = 16000
+
+[model]
+backend = "elevenlabs"
+model_id = "scribe_v3"
+environment = ["ELEVENLABS_API_KEY"]
+transcribes = true
+diarizes = true
+
+[model.options]
+# Matches the leaderboard request field for field, including three-letter language codes.
+diarize = true
+timestamps_granularity = "word"
+temperature = 0.0
+seed = 0
+tag_audio_events = false
+no_verbatim = false
+use_multi_channel = false
+use_speaker_library = false
+detect_speaker_roles = false
+webhook = false
+file_format = "other"
+language_code_format = "iso639-3"

@@ -1,0 +1,22 @@
+schema_version = 1
+key = "voxtral_small_transcribe"
+display_name = "Voxtral Small Transcribe 3.0"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "Mistral"
+model_id = "voxtral-small-transcribe-3-0"
+reproducibility = "provider_managed"
+language_policy = "attempt_all"
+languages = ["ar", "bn", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "mr", "pt", "ru", "ta", "te", "th", "tl", "tr", "vi", "zh"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["MISTRAL_API_KEY"]
+
+[parameters]
+endpoint = "https://api.mistral.ai/v1/audio/transcriptions"
+diarize = true
+timestamp_granularities = ["segment"]
+timestamp_field = "timestamp_granularities[]"
+language_hint = false

@@ -1,0 +1,34 @@
+schema_version = 1
+key = "sov_transcribe_1"
+display_name = "Salesforce SOV-Transcribe-1"
+task = "asr"
+execution = "local"
+access = "open"
+provider = "Salesforce"
+model_id = "salesforce-sovereign-intelligence/SOV-Transcribe-1"
+model_revision = "505d8fae243924c0d8acdc622f7f0abab344eba3"
+reproducibility = "pinned"
+language_policy = "explicit"
+# The card's seven languages intersected with the benchmark roster (nl is not a benchmark language).
+languages = ["de", "en", "es", "fr", "it", "pt"]
+channels = ["ch1", "ch2"]
+transcribes = true
+diarizes = false
+credentials = []
+
+[parameters]
+runtime = "vllm==0.32.0 + sov-transcribe-vllm==0.1.0"
+gpu = "H100"
+device = "cuda:0"
+dtype = "bfloat16"
+language_hint = true
+temperature = 0.0
+top_p = 1.0
+top_k = 0
+repetition_penalty = 1.0
+seed = 0
+max_output_length = 8192
+max_model_len = 32768
+max_input_s = 1800.0
+window_target_factor = 0.98
+windowing = "audio_energy"

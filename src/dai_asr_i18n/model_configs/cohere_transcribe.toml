@@ -1,0 +1,29 @@
+schema_version = 1
+key = "cohere_transcribe"
+display_name = "Cohere Transcribe (03-2026)"
+task = "asr"
+execution = "local"
+access = "open"
+provider = "Cohere"
+model_id = "CohereLabs/cohere-transcribe-03-2026"
+model_revision = "d552dadc2922ba6f6c1f994f8db904d52dcaf942"
+reproducibility = "pinned"
+language_policy = "explicit"
+# The card's 14 languages intersected with the benchmark roster (el, nl and pl are not benchmark languages).
+languages = ["ar", "de", "en", "es", "fr", "it", "ja", "ko", "pt", "vi", "zh"]
+channels = ["ch1", "ch2"]
+transcribes = true
+diarizes = false
+credentials = []
+
+[parameters]
+runtime = "vllm==0.23.0"
+gpu = "L4"
+device = "cuda:0"
+dtype = "bfloat16"
+language_hint = true
+temperature = 0.0
+seed = 0
+max_output_length = 512
+max_batch_size = 8
+windowing = "vllm_checkpoint_energy_split"
