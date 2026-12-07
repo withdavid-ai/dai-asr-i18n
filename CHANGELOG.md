@@ -13,6 +13,11 @@
   Mono diarization is scored from its word timings, as the leaderboard did. Uses the `aws` extra.
 - Backends can send a different request per channel: the runner calls `transcribe_channel`, which by default
   calls `transcribe`.
+- pyannoteAI Precision-3 + Parakeet (`pyannote-precision-3-parakeet`, catalog key `pyannote_precision3_parakeet`):
+  one pyannoteAI job per file, Precision-3 diarization with `parakeet-tdt-0.6b-v3` transcription, the leaderboard
+  run's request (no language field; de, en, es, fr, it, pt and ru only). The `pyannote-api` backend now takes
+  `transcription = true` configs; the speaker-labelled words are the transcript, and mixed-audio DER reads them as
+  the leaderboard did. `deploy/modal_run.py` dispatches the transcribing `pyannote-api` configs.
 - Run profiles for the leaderboard models that had none. Each sends the request the leaderboard run sent:
   - Hosted: AssemblyAI STT 3.7 (`assemblyai-stt-3.7`), Azure LLM Speech with the verbatim prompt
     (`azure-llm-speech-verbatim-prompt`), Amazon Nova 2 Sonic in us-west-2 (`amazon-nova-2-sonic`), Reson8

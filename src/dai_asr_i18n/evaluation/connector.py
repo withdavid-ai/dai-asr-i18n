@@ -124,7 +124,14 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         return _cap_text_metrics(
             {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
         )
-    word_activity = model.backend in {"aws-transcribe", "elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
+    # pyannoteAI transcription jobs label every word with a Precision-3 speaker; the leaderboard read their words.
+    word_activity = model.backend in {
+        "aws-transcribe",
+        "elevenlabs",
+        "mai-transcribe",
+        "gemini-transcribe",
+        "xai-grok",
+    } or (model.backend == "pyannote-api" and model.transcribes)
     blob = _blob(
         transcript,
         diarizes=model.diarizes,

@@ -18,6 +18,7 @@ model_keys = [
   "sortformer4v21_diarize",
   "pyannote_diarize",
   "pyannote_precision3_diarize",
+  "pyannote_precision3_parakeet",
   "diarizen",
   "assemblyai_stt37",
   "azure_llm_speech_prompt",

@@ -70,6 +70,8 @@ HOSTED_BACKENDS = frozenset(
         "xai-grok",
     }
 )
+# Hosted backends that also serve diarization-only configs; only their transcribing configs run here.
+HOSTED_TRANSCRIPTION_BACKENDS = frozenset({"pyannote-api"})
 
 app = modal.App(APP_NAME)
 secrets = [modal.Secret.from_name(name) for name in SECRET_NAMES]
@@ -562,7 +564,7 @@ def main(
         if STACK != stack:
             raise ValueError(f"{backend} runs require DAI_ASR_I18N_MODAL_STACK={stack}")
         function = run_stack_shard
-    elif backend in HOSTED_BACKENDS:
+    elif backend in HOSTED_BACKENDS or (backend in HOSTED_TRANSCRIPTION_BACKENDS and selected_config.model.transcribes):
         function = run_hosted_shard
     else:
         raise ValueError(
