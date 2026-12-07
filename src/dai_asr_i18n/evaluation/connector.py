@@ -17,6 +17,9 @@ from dai_asr_i18n.scoring.diarization import DiarizationSegment
 from dai_asr_i18n.scoring.empty_reference import sample_metric
 from dai_asr_i18n.scoring.models import EditCounts, capped_errors
 
+# Backends whose mono speaker activity follows a leaderboard provider policy (see `hypothesis_timeline`).
+TIMELINE_PROVIDERS = {"gemini-transcribe": "gemini_transcribe", "nemotron35-transcribe-vllm": "nemotron_transcribe35"}
+
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
     """Take text from the supplied transcript when present, else the aligned words; timing always from aligned words."""
@@ -58,6 +61,8 @@ def _blob(
     if any(s.speaker is None for s in segments):
         raise ValueError("diarized output contains a segment without a speaker label")
     incomplete_words = transcript.metadata.get("word_alignment_complete") is False
+    # Nemotron 3.5 Transcribe's speaker timeline, where DER reads its speaker activity.
+    timeline = (transcript.metadata.get("ctc_timestamps") or {}).get("diarization")
     if word_activity:
         if check_word_coverage:
             incomplete_words |= not word_text_coverage_complete(
@@ -66,9 +71,13 @@ def _blob(
             )
         else:
             incomplete_words |= any(s.text.strip() and not s.words for s in segments)
+    meta = {
+        **({"word_alignment_complete": False} if incomplete_words else {}),
+        **({"ctc_timestamps": {"diarization": timeline}} if timeline else {}),
+    }
     return {
         "activity_source": "speaker_words" if word_activity else "native_segments",
-        **({"provider_meta": {"1": {"word_alignment_complete": False}}} if incomplete_words else {}),
+        **({"provider_meta": {"1": meta}} if meta else {}),
         "verbatim": {
             "segments": [
                 {
@@ -144,7 +153,7 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         condition="mono",
         transcribes=model.transcribes,
         diarizes=model.diarizes,
-        provider="gemini_transcribe" if model.backend == "gemini-transcribe" else None,
+        provider=TIMELINE_PROVIDERS.get(model.backend),
     )
 
 

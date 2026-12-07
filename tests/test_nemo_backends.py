@@ -18,6 +18,7 @@ from dai_asr_i18n.inference.backends.nemotron_transcribe import (
     Nemotron35TranscribeBackend,
     cleanup_generation_loops,
     scored_text,
+    tagged_turns,
 )
 from dai_asr_i18n.model_configs.loader import _load_toml, _parse_model
 
@@ -338,5 +339,103 @@ def test_nemotron35_transcribe_catalog_entry_is_valid():
     resource = resources.files("dai_asr_i18n.model_configs").joinpath("nemotron35_transcribe.toml")
     model = _parse_model(_load_toml(resource), filename="nemotron35_transcribe.toml")
     assert model.model_revision == load_run_config("nemotron-3.5-transcribe-30b-a4b").model.revision
-    assert model.channels == ("ch1", "ch2")
+    assert model.channels == ("ch1", "ch2", "mono")
+    assert (model.task, model.diarizes) == ("asr_diarization", True)
+    assert (
+        model.parameters["mono_mode"]
+        == load_run_config("nemotron-3.5-transcribe-30b-a4b-live").model.options["mono_mode"]
+    )
     assert len(model.languages) == 21
+
+
+LIVE = "nemotron-3.5-transcribe-30b-a4b-live"
+TIMELINE = [{"speaker": 0, "start": 0.0, "end": 0.2}, {"speaker": 1, "start": 0.25, "end": 0.5}]
+
+
+def _speaker_reply(content: str, alignment: dict | None, finish_reason: str = "stop") -> dict:
+    body = {"choices": [{"message": {"content": content}, "finish_reason": finish_reason}], "usage": {"x": 1}}
+    return body if alignment is None else {**body, "ctc_timestamps": alignment}
+
+
+def test_live_profile_composes_plain_channels_with_the_speaker_prompt_on_mono():
+    config = load_run_config(LIVE)
+    plain = load_run_config("nemotron-3.5-transcribe-30b-a4b")
+    assert config.channels == ("ch1", "ch2", "mono")
+    assert config.model.diarizes is True
+    assert (config.model.options["mode"], config.model.options["mono_mode"]) == ("plain", "speakers_nvidia")
+    shared = {k: v for k, v in config.model.options.items() if k != "mono_mode"}
+    assert shared == plain.model.options
+    backend = Nemotron35TranscribeBackend(config.model)
+    assert backend.server_command("/m") == Nemotron35TranscribeBackend(plain.model).server_command("/m")
+    assert "--trust-request-mm-kwargs" in backend.server_command("/m")
+    with pytest.raises(ValueError, match="mono_mode must be one of"):
+        Nemotron35TranscribeBackend(replace(config.model, options={**config.model.options, "mono_mode": "x"}))
+
+
+def test_live_mono_sends_nvidia_prompt_with_ctc_timestamps_and_channels_send_plain(tmp_path: Path, monkeypatch):
+    backend = Nemotron35TranscribeBackend(load_run_config(LIVE).model)
+    sent: list[dict] = []
+
+    def post(request):
+        sent.append(request)
+        if "mm_processor_kwargs" in request:
+            return _speaker_reply("<spk:0> hola <spk:1> sí", {"words": [], "diarization": TIMELINE})
+        return {"choices": [{"message": {"content": "hola"}, "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(backend, "_post", post)
+    audio = _audio(tmp_path / "a.wav")
+    channel = backend.transcribe_channel(audio, language="es", channel="ch1")
+    mono = backend.transcribe_channel(audio, language="es", channel="mono")
+
+    assert "mm_processor_kwargs" not in sent[0]
+    assert sent[0]["messages"][0]["content"][0]["text"].startswith("Audio transcription. Language: Spanish.")
+    assert channel.text == "hola" and channel.segments[0].speaker is None
+    request = sent[1]
+    assert request["mm_processor_kwargs"] == {"capture_ctc_timestamps": True}
+    assert request["messages"][0]["content"][0]["text"] == (
+        "Transcribe verbatim, including fillers. Write numbers as spoken, without punctuation or capitalization. "
+        "Start every speaker turn with <spk:0>, <spk:1>, etc. Keep one stable tag per speaker. "
+        "Output only the speaker-tagged transcript."
+    )
+    assert (request["temperature"], request["seed"], request["max_tokens"]) == (0, 0, 16384)
+    assert (request["skip_special_tokens"], request["chat_template_kwargs"]) == (False, {"enable_thinking": False})
+    assert [(s.speaker, s.text, s.start_s) for s in mono.segments] == [("0", "hola", 0.0), ("1", "sí", 0.0)]
+    assert mono.segments[0].end_s == pytest.approx(0.5)
+    assert mono.metadata["ctc_timestamps"]["diarization"] == TIMELINE
+    assert mono.metadata["alignment_failed"] is False
+
+
+def test_live_mono_turns_come_from_the_guarded_tagged_transcript():
+    backend = Nemotron35TranscribeBackend(load_run_config(LIVE).model)
+    words = {"words": [{"word": "a", "start": 0.0, "end": 0.1, "speaker": 0}], "diarization": TIMELINE}
+    content = "intro <spk:1> yes <ev:laugh> " + "no " * 25 + "<spk:0> <sty:whisper> ok"
+    result = backend.to_transcript(_speaker_reply(content, words), language="en", duration=3.0, mode="speakers_nvidia")
+    assert [(s.speaker, s.text) for s in result.segments] == [("0", "intro"), ("1", "yes no"), ("0", "ok")]
+    assert result.text == "intro yes no ok"
+    assert result.metadata["raw_text"] == content
+    assert tagged_turns("<spk:2> <spk:1> uno") == [("1", "uno")]
+
+
+def test_live_mono_keeps_transcript_and_timeline_when_word_alignment_fails():
+    backend = Nemotron35TranscribeBackend(load_run_config(LIVE).model)
+    failed = {"error": "token outside the CTC vocabulary", "diarization": TIMELINE}
+    result = backend.to_transcript(
+        _speaker_reply("<spk:0> 你好", failed), language="zh", duration=1.0, mode="speakers_nvidia"
+    )
+    assert [(s.speaker, s.text) for s in result.segments] == [("0", "你好")]
+    assert result.metadata["alignment_failed"] is True
+    assert result.metadata["alignment_error"] == "token outside the CTC vocabulary"
+    for alignment in (None, {"error": "aligner failed"}, {"error": "x", "diarization": [{"start": 0, "end": 1}]}):
+        with pytest.raises(ValueError, match="alignment failed"):
+            backend.to_transcript(
+                _speaker_reply("<spk:0> hi", alignment), language="en", duration=1.0, mode="speakers_nvidia"
+            )
+
+
+def test_live_mono_fails_at_the_token_limit():
+    backend = Nemotron35TranscribeBackend(load_run_config(LIVE).model)
+    body = _speaker_reply("<spk:0> hi", {"words": [], "diarization": TIMELINE}, finish_reason="length")
+    with pytest.raises(ValueError, match="finish_reason=length"):
+        backend.to_transcript(body, language="en", duration=1.0, mode="speakers_nvidia")
+    # The separated channels keep their guarded partial text, as the plain profile does.
+    assert backend.to_transcript(body, language="en", duration=1.0).text == "hi"

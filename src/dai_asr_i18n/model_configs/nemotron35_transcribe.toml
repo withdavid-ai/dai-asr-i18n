@@ -1,7 +1,7 @@
 schema_version = 1
 key = "nemotron35_transcribe"
 display_name = "Nemotron 3.5 Transcribe"
-task = "asr"
+task = "asr_diarization"
 execution = "local"
 access = "open"
 provider = "NVIDIA"
@@ -10,9 +10,9 @@ model_revision = "c17667641642c4265ff2b7037dd101b7d4567634"
 reproducibility = "pinned"
 language_policy = "explicit"
 languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "id", "tl", "th", "bn", "mr", "te", "ta"]
-channels = ["ch1", "ch2"]
+channels = ["ch1", "ch2", "mono"]
 transcribes = true
-diarizes = false
+diarizes = true
 credentials = []
 
 [parameters]
@@ -20,7 +20,11 @@ runtime = "NVIDIA-NeMo/Speech@e5d79d5a49cbec49d79440b0070aac0c32a8dbb8 (vLLM wit
 gpu = "H100"
 dtype = "bfloat16"
 mode = "plain"
+mono_mode = "speakers_nvidia"
+mono_ctc_timestamps = true
+mono_diarization = "ctc_timestamps.diarization"
 language_hint = true
+mono_language_hint = false
 max_new_tokens = 16384
 max_audio_s = 3600.0
 temperature = 0.0

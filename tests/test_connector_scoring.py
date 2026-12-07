@@ -363,3 +363,47 @@ def test_fresh_runner_scores_existing_word_only_reference_after_manifest_roundtr
     scored = json.loads((tmp_path / "run/scores.jsonl").read_text())
     assert scored["result"]["metrics"]["wer"]["value"] == 0
     assert len(backend.calls) == 1
+
+
+def test_nemotron_live_mono_scores_text_on_turns_and_der_on_the_speaker_timeline(tmp_path):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    model = load_run_config("nemotron-3.5-transcribe-30b-a4b-live").model
+    timeline = [{"speaker": 0, "start": 0.001, "end": 0.004}, {"speaker": 1, "start": 0.006, "end": 0.009}]
+    transcript = Transcript(
+        text="hello world",
+        segments=(
+            TranscriptSegment("hello", 0.0, 0.01, speaker="0"),
+            TranscriptSegment("world", 0.0, 0.01, speaker="1"),
+        ),
+        metadata={"ctc_timestamps": {"words": [], "diarization": timeline}},
+    )
+    result = score_connector_output(clip, transcript, "mono", model)
+    assert result["metrics"]["wer"]["value"] == 0
+    assert result["metrics"]["cpwer"]["value"] == 0
+    # The turns span the clip; DER reads the timeline, so it is exact.
+    assert result["metrics"]["der_forced"]["value"] == 0
+    missing = score_connector_output(clip, replace(transcript, metadata={}), "mono", model)
+    assert "timeline missing" in missing["unavailable"]["diarization"]
+
+
+def test_nemotron_live_run_sends_each_channel_its_mode(tmp_path, monkeypatch):
+    from dai_asr_i18n.inference.backends.nemotron_transcribe import Nemotron35TranscribeBackend
+
+    monkeypatch.setenv("DAI_ASR_I18N_NEMOTRON35_SERVER_URL", "http://127.0.0.1:9")
+    config = load_run_config("nemotron-3.5-transcribe-30b-a4b-live")
+    backend = Nemotron35TranscribeBackend(config.model)
+    timeline = [{"speaker": 3, "start": 0.001, "end": 0.004}, {"speaker": 5, "start": 0.006, "end": 0.009}]
+
+    def post(request):
+        if "mm_processor_kwargs" in request:
+            content, extra = "<spk:3> hello <spk:5> world", {"ctc_timestamps": {"words": [], "diarization": timeline}}
+        else:
+            content, extra = "hello", {}
+        return {"choices": [{"message": {"content": content}, "finish_reason": "stop"}], **extra}
+
+    monkeypatch.setattr(backend, "_post", post)
+    run_inference(_dataset(tmp_path / "data"), config, tmp_path / "run", backend=backend)
+    rows = {r["result"]["condition"]: r["result"] for r in map(json.loads, (tmp_path / "run/scores.jsonl").open())}
+    assert rows["mono"]["metrics"]["cpwer"]["value"] == 0
+    assert rows["mono"]["metrics"]["der_forced"]["value"] == 0
+    assert rows["dual"]["metrics"]["wer"]["value"] == 0.5

@@ -1,18 +1,26 @@
-"""NVIDIA Nemotron 3.5 Transcribe 30B-A4B, plain mode, through NVIDIA's reference vLLM server.
+"""NVIDIA Nemotron 3.5 Transcribe 30B-A4B through NVIDIA's reference vLLM server.
 
 The model card serves the model with vLLM and the NeMo Speech plugin (`nemo_speechlm`), installed from a
 pinned NVIDIA-NeMo/Speech commit into its own virtual environment. This backend talks to that server over its
 OpenAI-compatible chat-completions endpoint. It starts the server itself with the leaderboard's exact command
 unless `DAI_ASR_I18N_NEMOTRON35_SERVER_URL` names one that is already running with that command.
 
-Each prepared channel goes in whole (the model accepts up to one hour) with the model card's verbatim
-transcription prompt naming the clip's language, greedy decoding and seed 0. The scored text has the model's
-speaker, event and style tags removed and then the model card's generation-loop guardrail applied. A reply that
-stopped at the token limit is kept as its guarded partial text and marked in the metadata, as the leaderboard
-scored it.
+Each prepared channel goes in whole (the model accepts up to one hour), with greedy decoding and seed 0. Two
+prompt modes:
 
-Only the separated channels (ch1, ch2) are scored from this mode. The model's mono speaker-attributed cells come
-from a different prompt and server-side alignment, which this backend does not run.
+* `plain`: the model card's verbatim transcription prompt naming the clip's language. The scored text has the
+  model's speaker, event and style tags removed and then the model card's generation-loop guardrail applied. A
+  reply that stopped at the token limit is kept as its guarded partial text and marked in the metadata, as the
+  leaderboard scored it.
+* `speakers_nvidia`: NVIDIA's mono benchmark prompt (speaker tags, numbers as spoken, no punctuation, no language
+  line) with `capture_ctc_timestamps`, so the server's CTC middleware also returns aligned words and the speaker
+  model's timeline (`ctc_timestamps.diarization`). The scored text is the model's own transcript after the loop
+  guardrail, split into speaker turns on its `<spk:N>` tags; each turn spans the clip. Diarization is scored on
+  the speaker timeline. When NeMo's word aligner fails but the timeline came back, the transcript and timeline are
+  kept; with no timeline either, or at the token limit, the request fails.
+
+The leaderboard row composes the two: `plain` on the separated channels and `speakers_nvidia` on mono
+(`mono_mode`).
 """
 
 from __future__ import annotations
@@ -66,9 +74,21 @@ PROMPTS = {
         "Audio transcription. Language: {language}. Wording: verbatim, including fillers and repetitions. "
         "Formatting: punctuation and capitalization. Output: transcript only."
     ),
+    # NVIDIA's mono benchmark prompt (the same asks as the model card's `multispeaker-sot.full` benchmark prompt):
+    # numbers as spoken, no punctuation, no language line.
+    "speakers_nvidia": (
+        "Transcribe verbatim, including fillers. Write numbers as spoken, without punctuation or capitalization. "
+        "Start every speaker turn with <spk:0>, <spk:1>, etc. Keep one stable tag per speaker. "
+        "Output only the speaker-tagged transcript."
+    ),
 }
+# Modes that ask the server's CTC alignment head for word timestamps and the speaker timeline.
+SPEAKER_MODES = frozenset({"speakers_nvidia"})
 # Speaker, event and style tags the model can emit; special tokens are kept in the reply so they can be removed.
 TAG = re.compile(r"<(?:spk|ev|sty):[^>]*>")
+# Speaker turns split on the model's numbered speaker tags; event and style tags carry no words.
+SPEAKER_TAG = re.compile(r"<spk:(\d+)>")
+NON_SPEECH = re.compile(r"<(?:ev|sty):[^>]*>")
 # The model card's generation-loop guardrail: a character repeated >= 21 times, or an exact 1-4096 character
 # block repeated >= 20 times, collapses to one copy.
 CHAR_RUN = re.compile(r"(.)\1{20,}", re.DOTALL)
@@ -106,6 +126,7 @@ SERVER_FLAGS = (
 )
 _OPTIONS = {
     "mode",
+    "mono_mode",
     "max_new_tokens",
     "max_audio_s",
     "loop_guardrail",
@@ -132,7 +153,8 @@ def prompt_for(mode: str, language: str) -> str:
 
 
 def build_request(model_id: str, mode: str, language: str, audio_b64: str, mime_type: str, max_tokens: int) -> dict:
-    """The chat-completions request: model card prompt, the whole clip as a data URL, greedy decoding."""
+    """The chat-completions request: the mode's prompt, the whole clip as a data URL, greedy decoding."""
+    extra = {"mm_processor_kwargs": {"capture_ctc_timestamps": True}} if mode in SPEAKER_MODES else {}
     return {
         "model": model_id,
         "messages": [
@@ -152,7 +174,39 @@ def build_request(model_id: str, mode: str, language: str, audio_b64: str, mime_
         "skip_special_tokens": False,
         "spaces_between_special_tokens": False,
         "seed": 0,
+        **extra,
     }
+
+
+def tagged_turns(text: str) -> list[tuple[str, str]]:
+    """[(speaker, text)] in transcript order from the model's `<spk:N>` tags; text before the first tag is "0"."""
+    parts = SPEAKER_TAG.split(text)
+    turns = [("0", parts[0]), *zip(parts[1::2], parts[2::2], strict=True)]
+    turns = [(speaker, " ".join(NON_SPEECH.sub(" ", body).split())) for speaker, body in turns]
+    return [(speaker, body) for speaker, body in turns if body]
+
+
+def _finite_interval(item: dict) -> bool:
+    start, end = float(item["start"]), float(item["end"])
+    return math.isfinite(start) and math.isfinite(end) and end >= start
+
+
+def aligned_words(alignment: dict | None) -> list[dict] | None:
+    """The CTC-aligned words; None when the alignment is missing, reports an error or has an invalid time."""
+    if not alignment or alignment.get("error") is not None:
+        return None
+    words = alignment.get("words") or []
+    return words if all(_finite_interval(word) for word in words) else None
+
+
+def speaker_timeline(alignment: dict | None) -> list[dict] | None:
+    """The server's speaker-model segments (`diarization`); None when missing or invalid."""
+    segments = (alignment or {}).get("diarization")
+    if not segments:
+        return None
+    if any(segment.get("speaker") is None or not _finite_interval(segment) for segment in segments):
+        return None
+    return segments
 
 
 def scored_text(content: str, *, guardrail: bool, limit_hit: bool = False) -> str:
@@ -179,8 +233,9 @@ class Nemotron35TranscribeBackend(InferenceBackend):
         unknown = set(config.options) - _OPTIONS
         if unknown:
             raise ValueError(f"unsupported Nemotron 3.5 Transcribe options: {', '.join(sorted(unknown))}")
-        if config.options.get("mode", "plain") not in PROMPTS:
-            raise ValueError(f"Nemotron 3.5 Transcribe mode must be one of {sorted(PROMPTS)}")
+        for name in ("mode", "mono_mode"):
+            if config.options.get(name, "plain") not in PROMPTS:
+                raise ValueError(f"Nemotron 3.5 Transcribe {name} must be one of {sorted(PROMPTS)}")
         for name in ("loop_guardrail", "score_partial_on_limit"):
             if not isinstance(config.options.get(name, True), bool):
                 raise ValueError(f"Nemotron 3.5 Transcribe {name} must be true or false")
@@ -192,6 +247,7 @@ class Nemotron35TranscribeBackend(InferenceBackend):
             raise ValueError("Nemotron 3.5 Transcribe nemo_speech_commit must be a full commit SHA")
         self.config = config
         self.mode = str(config.options.get("mode", "plain"))
+        self.mono_mode = str(config.options.get("mono_mode", self.mode))
         self.max_tokens = int(config.options.get("max_new_tokens", 16384))
         self.max_audio_s = float(config.options.get("max_audio_s", 3600.0))
         self._server: subprocess.Popen | None = None
@@ -302,6 +358,12 @@ class Nemotron35TranscribeBackend(InferenceBackend):
             raise ValueError(f"Nemotron HTTP {error.code}: {error.read()[:4000].decode(errors='replace')}") from error
 
     def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
+        return self._transcribe(audio_path, language=language, mode=self.mode)
+
+    def transcribe_channel(self, audio_path: Path, *, language: str | None, channel: str) -> Transcript:
+        return self._transcribe(audio_path, language=language, mode=self.mono_mode if channel == "mono" else self.mode)
+
+    def _transcribe(self, audio_path: Path, *, language: str | None, mode: str) -> Transcript:
         import soundfile as sf
 
         lang = None if language is None else language.replace("_", "-").split("-")[0].lower()
@@ -313,10 +375,15 @@ class Nemotron35TranscribeBackend(InferenceBackend):
         if info.format not in MIME_TYPES:
             raise ValueError(f"Nemotron 3.5 Transcribe has no data URL type for {info.format!r} audio")
         audio = base64.b64encode(Path(audio_path).read_bytes()).decode()
-        request = build_request(self.config.model_id, self.mode, lang, audio, MIME_TYPES[info.format], self.max_tokens)
-        return self.to_transcript(self._post(request), language=lang, duration=float(info.duration))
+        request = build_request(self.config.model_id, mode, lang, audio, MIME_TYPES[info.format], self.max_tokens)
+        return self.to_transcript(self._post(request), language=lang, duration=float(info.duration), mode=mode)
 
-    def to_transcript(self, body: dict[str, Any], *, language: str, duration: float) -> Transcript:
+    def to_transcript(
+        self, body: dict[str, Any], *, language: str, duration: float, mode: str | None = None
+    ) -> Transcript:
+        mode = self.mode if mode is None else mode
+        if mode in SPEAKER_MODES:
+            return self._speaker_transcript(body, language=language, duration=duration, mode=mode)
         choice = body["choices"][0]
         content = choice["message"].get("content") or ""
         finish_reason = choice.get("finish_reason")
@@ -334,8 +401,8 @@ class Nemotron35TranscribeBackend(InferenceBackend):
             duration_s=duration,
             segments=(TranscriptSegment(text=text, start_s=0.0, end_s=duration),) if text else (),
             metadata={
-                "mode": self.mode,
-                "prompt": prompt_for(self.mode, language),
+                "mode": mode,
+                "prompt": prompt_for(mode, language),
                 "finish_reason": finish_reason,
                 "generation_limit_hit": limit_hit,
                 "raw_text": content,
@@ -344,5 +411,46 @@ class Nemotron35TranscribeBackend(InferenceBackend):
             },
         )
 
+    def _speaker_transcript(self, body: dict[str, Any], *, language: str, duration: float, mode: str) -> Transcript:
+        """Speaker turns from the guarded tagged transcript; the speaker timeline from the CTC middleware."""
+        choice = body["choices"][0]
+        content = choice["message"].get("content") or ""
+        finish_reason = choice.get("finish_reason")
+        if finish_reason != "stop":
+            # A mono limit hit is a failure on the leaderboard: a partial text stream has no speaker turns to score.
+            raise ValueError(f"incomplete Nemotron transcription: finish_reason={finish_reason}")
+        if not math.isfinite(duration):
+            raise ValueError("audio duration must be finite")
+        alignment = body.get("ctc_timestamps")
+        alignment_failed = aligned_words(alignment) is None
+        if alignment_failed and speaker_timeline(alignment) is None:
+            error = (alignment or {}).get("error") or "missing ctc_timestamps"
+            raise ValueError(f"Nemotron timestamp alignment failed: {error}")
+        guarded = cleanup_generation_loops(content) if self.config.options.get("loop_guardrail", True) else content
+        turns = tagged_turns(guarded)
+        segments = tuple(
+            TranscriptSegment(text=text, start_s=0.0, end_s=duration, speaker=speaker) for speaker, text in turns
+        )
+        metadata = {
+            "mode": mode,
+            "prompt": prompt_for(mode, language),
+            "finish_reason": finish_reason,
+            "generation_limit_hit": False,
+            "raw_text": content,
+            "usage": body.get("usage"),
+            "ctc_timestamps": alignment,
+            "alignment_failed": alignment_failed,
+            "timing_granularity": "speaker_turns_over_clip",
+        }
+        if alignment_failed:
+            metadata["alignment_error"] = (alignment or {}).get("error")
+        return Transcript(
+            text=" ".join(text for _, text in turns),
+            language=language,
+            duration_s=duration,
+            segments=segments,
+            metadata=metadata,
+        )
 
-__all__ = ["Nemotron35TranscribeBackend", "cleanup_generation_loops", "scored_text"]
+
+__all__ = ["Nemotron35TranscribeBackend", "cleanup_generation_loops", "scored_text", "tagged_turns"]

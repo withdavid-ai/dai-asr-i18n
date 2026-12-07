@@ -261,6 +261,8 @@ def _stack_image(stack: str) -> tuple[modal.Image, dict[str, str]]:
                 f"cd /opt/nemo-speech && uv pip install --python {NEMO_VENV}/bin/python --no-deps -e .",
                 f"uv pip install --python {NEMO_VENV}/bin/python --no-deps av==19.0.2 opencv-python-headless==5.0.0.93",
             )
+            # NeMo's CTC aligner (speaker mode's word timestamps) needs pythainlp for Thai but does not declare it.
+            .run_commands(f"uv pip install --python {NEMO_VENV}/bin/python pythainlp==5.3.4")
             .run_function(_download_snapshot, kwargs={"model": NEMOTRON35, "target": path}, timeout=7200)
         )
         return image, {

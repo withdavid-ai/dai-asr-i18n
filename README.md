@@ -335,6 +335,7 @@ For Nemotron 3.5 Transcribe (`provider="nemotron_transcribe35"` or `"nemotron_tr
 hypothesis activity is the model's own diarization timeline, stored at
 `provider_meta[*].ctc_timestamps.diarization`, as its model card recommends and the leaderboard scores.
 It does not depend on word alignment, so clips whose word alignment failed still get a diarization score.
+`run` scores the `nemotron-3.5-transcribe-30b-a4b-live` profile's mono output this way.
 MAI's word annotations must cover each speaker's complete text in order. This validation
 allows NFC Unicode equivalence, casefolding, whitespace and punctuation differences;
 it preserves marks, symbols and digits and does not use the scoring normalizer.

@@ -18,6 +18,13 @@
   run's request (no language field; de, en, es, fr, it, pt and ru only). The `pyannote-api` backend now takes
   `transcription = true` configs; the speaker-labelled words are the transcript, and mixed-audio DER reads them as
   the leaderboard did. `deploy/modal_run.py` dispatches the transcribing `pyannote-api` configs.
+- Nemotron 3.5 Transcribe gets the leaderboard row's full setup as `nemotron-3.5-transcribe-30b-a4b-live`: the
+  verbatim prompt on the separated channels, and on mono NVIDIA's speaker-tagged benchmark prompt with
+  `capture_ctc_timestamps` (backend options `mode` and `mono_mode = "speakers_nvidia"`). Mono text is scored on
+  the speaker turns of the model's transcript after the loop guardrail, and DER on the model's speaker timeline.
+  A mono reply that hits the token limit, or whose word alignment fails with no speaker timeline, is a failed
+  request. The catalog entry now lists mono and diarization, and the `nemotron35-transcribe` Modal stack installs
+  pythainlp for NeMo's Thai word alignment.
 - Run profiles for the leaderboard models that had none. Each sends the request the leaderboard run sent:
   - Hosted: AssemblyAI STT 3.7 (`assemblyai-stt-3.7`), Azure LLM Speech with the verbatim prompt
     (`azure-llm-speech-verbatim-prompt`), Amazon Nova 2 Sonic in us-west-2 (`amazon-nova-2-sonic`), Reson8
