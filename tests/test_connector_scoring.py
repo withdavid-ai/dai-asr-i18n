@@ -15,6 +15,7 @@ from dai_asr_i18n.evaluation.connector import (
     score_failed_task,
     write_run_scores,
 )
+from dai_asr_i18n.evaluation.scoring import score_sample
 from dai_asr_i18n.inference import Transcript, TranscriptSegment, TranscriptWord, load_run_config
 from dai_asr_i18n.inference.runner import run_inference
 
@@ -113,7 +114,7 @@ def test_run_text_errors_are_capped_at_the_reference_length(tmp_path):
     assert (exact["numerator"], exact["numerator_uncapped"], exact["value"]) == (0, 0, 0)
 
 
-def test_dual_rows_cap_the_summed_channels_not_each_channel(tmp_path):
+def test_dual_rows_sum_the_channels_each_capped_at_its_own_reference(tmp_path):
     def row(channel, insertions, hits):
         wer = {"substitutions": 0, "deletions": 0, "insertions": insertions, "hits": hits, "denominator": hits}
         wer["numerator_uncapped"] = insertions
@@ -127,10 +128,78 @@ def test_dual_rows_cap_the_summed_channels_not_each_channel(tmp_path):
             "scores": {"language": "en", "condition": channel, "metrics": {"wer": wer}, "unavailable": {}},
         }
 
+    # ch2 runs 4 errors past its 10 reference words; ch1's reference does not absorb them.
     write_run_scores([row("ch1", 27, 485), row("ch2", 14, 10)], tmp_path)
     rows = [json.loads(line) for line in (tmp_path / "scores.jsonl").read_text().splitlines()]
     dual = next(r["result"]["metrics"]["wer"] for r in rows if r["result"]["condition"] == "dual")
-    assert (dual["numerator"], dual["numerator_uncapped"], dual["denominator"]) == (41, 41, 495)
+    assert (dual["numerator"], dual["numerator_uncapped"], dual["denominator"]) == (27 + 10, 41, 495)
+    assert dual["value"] == 37 / 495
+
+
+def _channel_records(clip, outputs, model):
+    return [
+        {
+            "sample_id": clip.clip_id,
+            "channel": channel,
+            "model": "m",
+            "scoring_run_id": "r",
+            "scores": score_connector_output(clip, Transcript(text=text), channel, model),
+        }
+        for channel, text in outputs.items()
+    ]
+
+
+@pytest.mark.parametrize(
+    ("references", "outputs", "numerator", "uncapped", "value"),
+    [
+        # No channel passes its reference: nothing is capped.
+        (("hello world", "good morning"), ("hello world", "good evening"), 1, 1, 1 / 4),
+        # ch1 loops: 5 insertions on a 1-word reference count as 1, not the 3 a cap on the summed pair would leave.
+        (("hello", "good morning"), ("hello hello hello hello hello hello", "good morning"), 1, 5, 1 / 3),
+        # ch2's reference is empty, so its insertions are not capped; the pair's rate still is.
+        (("hello", ""), ("hello", "three extra words"), 3, 3, 1.0),
+    ],
+)
+def test_dual_scores_from_run_and_score_sample_agree(tmp_path, references, outputs, numerator, uncapped, value):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    clip = replace(
+        clip, transcript=tuple(ReleaseTranscriptSegment(ch, text) for ch, text in zip(("ch1", "ch2"), references))
+    )
+    outputs = dict(zip(("ch1", "ch2"), outputs))
+    write_run_scores(_channel_records(clip, outputs, load_run_config("whisper-tiny-cpu-smoke").model), tmp_path)
+    rows = [json.loads(line) for line in (tmp_path / "scores.jsonl").read_text().splitlines()]
+    run = next(r["result"]["metrics"] for r in rows if r["result"]["condition"] == "dual")
+    sample = score_sample(
+        reference_from_clip(clip),
+        {ch: {"verbatim": {"segments": [{"text": text}]}} for ch, text in outputs.items()},
+        condition="dual",
+        transcribes=True,
+        diarizes=False,
+    )["metrics"]
+    assert (run["wer"]["numerator"], run["wer"]["numerator_uncapped"], run["wer"]["value"]) == (
+        numerator,
+        uncapped,
+        pytest.approx(value),
+    )
+    assert run == {name: sample[name] for name in run}
+    channels = [r["result"]["metrics"]["wer"]["numerator"] for r in rows if r["result"]["condition"] != "dual"]
+    assert run["wer"]["numerator"] == sum(channels)
+
+
+def test_a_failed_channel_adds_its_whole_reference_to_the_dual_row(tmp_path):
+    clip = load_selection(_dataset(tmp_path / "data")).clips[0]
+    clip = replace(
+        clip,
+        transcript=(ReleaseTranscriptSegment("ch1", "hello big world"), ReleaseTranscriptSegment("ch2", "good day")),
+    )
+    model = load_run_config("whisper-tiny-cpu-smoke").model
+    (clean,) = _channel_records(clip, {"ch2": "good night"}, model)
+    failed = {**clean, "channel": "ch1", "scores": score_failed_task(clip, "ch1", model)}
+    write_run_scores([clean], tmp_path, [failed])
+    rows = [json.loads(line) for line in (tmp_path / "scores.jsonl").read_text().splitlines()]
+    assert [r["result"]["condition"] for r in rows if r.get("track_status") == "failure_100"] == ["ch1"]
+    dual = next(r["result"]["metrics"]["wer"] for r in rows if r["result"]["condition"] == "dual")
+    assert (dual["numerator"], dual["numerator_uncapped"], dual["denominator"], dual["value"]) == (3 + 1, 4, 5, 4 / 5)
 
 
 def test_native_forced_regions_and_hybrid_scores(tmp_path):

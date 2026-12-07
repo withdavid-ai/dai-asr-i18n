@@ -15,7 +15,6 @@ from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
 from dai_asr_i18n.scoring import score_pair
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
 from dai_asr_i18n.scoring.empty_reference import sample_metric
-from dai_asr_i18n.scoring.models import EditCounts, capped_errors
 
 # Backends whose mono speaker activity follows a leaderboard provider policy (see `hypothesis_timeline`).
 TIMELINE_PROVIDERS = {"gemini-transcribe": "gemini_transcribe", "nemotron35-transcribe-vllm": "nemotron_transcribe35"}
@@ -207,15 +206,14 @@ def write_run_scores(records: list[dict], destination: Path, failures: Sequence[
         metrics = {}
         for name in left["result"]["metrics"].keys() & right["result"]["metrics"].keys():
             a, b = left["result"]["metrics"][name], right["result"]["metrics"][name]
+            # Each channel is one response, already capped at its own reference length; the pair sums the two.
             combined = {k: a.get(k, 0) + b.get(k, 0) for k in a.keys() | b.keys() if k != "value"}
             expected = combined.pop("expected_reference_units", 0)
-            if name in TEXT_METRICS:
-                counts = EditCounts(
-                    combined["substitutions"], combined["deletions"], combined["insertions"], combined["hits"]
-                )
-                combined["numerator"] = capped_errors(counts)
             if combined["denominator"]:
                 combined["value"] = combined["numerator"] / combined["denominator"]
+                if name in TEXT_METRICS:
+                    # Insertions on an empty-reference channel are not capped, so the pair's rate is capped here.
+                    combined["value"] = min(combined["value"], 1.0)
             elif combined["numerator"] and expected:
                 # Both references empty: both channels' expected units, as score_sample does for the clip,
                 # capped at 100% like every text score.

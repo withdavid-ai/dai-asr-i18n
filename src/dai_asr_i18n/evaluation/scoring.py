@@ -14,8 +14,11 @@ from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_er
 TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
 
 
-def _cap_text_metrics(result: dict) -> dict:
+def _cap_text_metrics(result: dict, channel_capped: Mapping[str, int] | None = None) -> dict:
     """Cap each track's text error at its reference length (100%), as the leaderboard does.
+
+    A track is one model response. A dual sample holds two, so ``channel_capped`` gives its errors with each
+    physical channel capped at its own reference length before the two are summed.
 
     A row with an empty reference that already carries the empty-reference rate (``expected_reference_units``,
     from ``sample_metric``) keeps that rate, capped at 100%, instead of the 100% an empty reference would get.
@@ -24,9 +27,12 @@ def _cap_text_metrics(result: dict) -> dict:
         if name in TEXT_METRICS:
             counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
             value["numerator_uncapped"] = value["numerator"]
-            value["numerator"] = capped_errors(counts)
+            value["numerator"] = (channel_capped or {}).get(name, capped_errors(counts))
             if "expected_reference_units" in value:
                 value["value"] = min(value["value"], 1.0)
+            elif counts.denominator:
+                # Insertions on an empty-reference channel are not capped, so a dual rate is capped here.
+                value["value"] = min(value["numerator"] / counts.denominator, 1.0)
             else:
                 value["value"] = capped_error_rate(counts)
     return result
@@ -44,7 +50,7 @@ def score_sample(
     """Return per-clip primitives, with timing failures separate from lexical scores.
 
     For dual, hypothesis is {ch1: prediction, ch2: prediction}; each physical
-    channel is scored independently. For mono it is one prediction. Empty
+    channel is scored and capped independently. For mono it is one prediction. Empty
     successful output is {}, not a failed request. Missing requests must be
     recorded separately; they must not be silently converted to empty output.
     """
@@ -58,7 +64,7 @@ def score_sample(
         raise ValueError("dual scoring requires both ch1 and ch2 artifacts")
     for blob in hypothesis.values() if condition == "dual" else (hypothesis,):
         validate_hypothesis_blob(blob)
-    metrics, unavailable = {}, {}
+    metrics, unavailable, channel_capped = {}, {}, {}
     lang = reference.language
     units = ["cer"] + (["ser"] if lang == "vi" else ["wer"] if lang not in {"zh", "ja", "th"} else [])
 
@@ -92,11 +98,13 @@ def score_sample(
                 for ch, blob in text_hypothesis.items()
             }
             for unit in units:
-                counts = EditCounts()
+                counts, channel_capped[unit] = EditCounts(), 0
                 for speaker in ("1", "2"):
-                    counts += score_pair(
+                    channel = score_pair(
                         reference.text_by_speaker[speaker], texts[speaker], language=lang, metric=unit
                     ).counts
+                    counts += channel
+                    channel_capped[unit] += capped_errors(channel)
                 add_counts(unit, counts)
         else:
             texts = hypothesis_text_by_speaker(text_hypothesis)
@@ -152,4 +160,6 @@ def score_sample(
             for key, value in (("sca", count.accuracy), ("spk_count_mae", count.absolute_error)):
                 metrics[key] = {"numerator": value, "denominator": 1, "value": value}
     # Text errors are capped at the reference length (100%) per track, as in `run` and on the leaderboard.
-    return _cap_text_metrics({"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable})
+    return _cap_text_metrics(
+        {"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable}, channel_capped
+    )

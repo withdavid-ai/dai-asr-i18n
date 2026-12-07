@@ -149,7 +149,9 @@ def test_score_sample_caps_a_looping_transcript_at_its_reference_length(conditio
         transcribes=True,
         diarizes=diarizes,
     )
+    # The loop is one response: mixed audio caps it at the clip's 3 words, a channel at its own 1 word.
+    capped = 1 if condition == "dual" else 3
     for name in ("wer", "cpwer") if diarizes else ("wer",):
         wer = result["metrics"][name]
         assert wer["numerator_uncapped"] > wer["denominator"] == 3
-        assert (wer["numerator"], wer["value"]) == (3, 1.0)
+        assert (wer["numerator"], wer["value"]) == (capped, capped / 3)

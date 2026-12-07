@@ -300,13 +300,14 @@ Scoring runs automatically on the connector outputs, using the dataset's supplie
 references. No published hypotheses or precomputed predictions are required.
 
 The runner writes `scores.jsonl` beside its own inference outputs. Physical channels are
-scored independently; dual-channel scores sum their edit counts, cap the sum at the combined
-reference length, and require both channels.
+scored independently, each capped at its own reference length; dual-channel scores sum the two
+channels and require both.
 Modal shard consolidation combines channels even when they ran on different workers.
 Mixed-audio hybrid models receive speaker-permuted transcript scores and diarization scores;
 diarization-only models receive only diarization scores. The speaker-permuted scores normalize each
 reference speaker and hypothesis speaker as a pair, so the pair rules apply as in `score_pair`; with
-perfect diarization, a mono transcript split by speaker scores exactly as separate channels do.
+perfect diarization, a mono transcript split by speaker has exactly the edit counts of separate channels
+(the 100% cap then applies to the clip on mixed audio and to each channel on separate channels).
 
 | Metric | Reference / convention |
 |---|---|
@@ -353,7 +354,9 @@ its request is sent (for example, unreadable audio) is not scored, and a later s
 replaces the failure.
 Each track's WER, CER and cpWER error count is capped at its reference length (100%), as on the
 leaderboard and in `score`, so a model that loops cannot score above 100%; `numerator_uncapped` keeps
-the raw count.
+the raw count. A track is one model response: a physical channel, or the whole clip on mixed audio.
+A dual-channel row is the sum of its two capped channels, so a loop on one channel is capped at that
+channel's reference length.
 Before text scoring, each model transcript segment is cleaned the way the leaderboard cleaned it
 (`dai_asr_i18n.evaluation.model_text`, a port of its transcript cleaner): annotation tags, pronunciation
 labels, emphasis marks and unintelligible markers are removed and punctuation spacing is normalized,

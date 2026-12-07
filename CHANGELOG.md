@@ -104,7 +104,9 @@ directory written by an earlier version cannot be resumed; start a new one.
   `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
 - Every WER, CER and cpWER score is capped at 100% of its reference length, as the leaderboard does, in
   `run`, `score` and the library, `score_sample` included: `numerator` and `value` are capped per track
-  before pooling, and `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
+  before pooling, and `numerator_uncapped` keeps the raw error count. Edit counts are unchanged. A track is
+  one model response: a physical channel, or the whole clip on mixed audio. A dual-channel score is the sum
+  of its two capped channels.
 - Voxtral's transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
   Its top-level `text` drops the space between segments, gluing two words into one.
 - The model catalog (`dai-asr-i18n models`) lists Scribe v2 and pyannote Precision-3, which already had run
