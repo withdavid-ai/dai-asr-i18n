@@ -561,7 +561,13 @@ def run_inference(
         except json.JSONDecodeError as error:
             raise ValueError(f"cannot resume {destination}: invalid {EFFECTIVE_CONFIG_FILENAME}") from error
         if existing_spec != run_spec:
-            raise ValueError("cannot resume into an output created for a different dataset selection or run config")
+            changed = sorted(
+                key for key in existing_spec.keys() | run_spec.keys() if existing_spec.get(key) != run_spec.get(key)
+            )
+            raise ValueError(
+                f"cannot resume {destination}: it was created with a different {', '.join(changed)} "
+                "(a new package version can change scores; use a new output directory)"
+            )
     else:
         destination.mkdir(parents=True, exist_ok=True)
         run_spec_path.write_text(

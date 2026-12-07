@@ -356,7 +356,7 @@ def test_failures_are_retried_and_run_identity_cannot_mix(tmp_path: Path):
     assert second.skipped == 1
     assert second.manifest["coverage"]["failure_attempts_total"] == 1  # type: ignore[index]
 
-    with pytest.raises(ValueError, match="different dataset selection or run config"):
+    with pytest.raises(ValueError, match=r"different .*config_sha256"):
         run_inference(dataset, load_run_config("whisper-tiny-cpu-smoke"), output, backend=backend)
 
 
@@ -368,7 +368,20 @@ def test_resume_rejects_outputs_from_a_different_source_build(tmp_path: Path, mo
     run_inference(dataset, config, output, backend=FakeBackend())
 
     monkeypatch.setenv("DAI_ASR_I18N_SOURCE_SHA256", "2" * 64)
-    with pytest.raises(ValueError, match="different dataset selection or run config"):
+    with pytest.raises(ValueError, match="different implementation"):
+        run_inference(dataset, config, output, backend=FakeBackend())
+
+
+def test_resume_rejects_outputs_scored_by_another_package_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # Stored scores were computed by the version that wrote them; a new version must not keep them silently.
+    dataset = _dataset(tmp_path / "dataset")
+    output = tmp_path / "output"
+    config = load_run_config("whisper-large-v3-portable")
+    monkeypatch.setenv("DAI_ASR_I18N_PACKAGE_VERSION", "2.1.0")
+    run_inference(dataset, config, output, backend=FakeBackend())
+
+    monkeypatch.setenv("DAI_ASR_I18N_PACKAGE_VERSION", "2.2.0")
+    with pytest.raises(ValueError, match="different implementation.*new output directory"):
         run_inference(dataset, config, output, backend=FakeBackend())
 
 

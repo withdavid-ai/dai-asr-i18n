@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
+
+Scores are not comparable with 2.1.0: the scoring policy changed (`dai-asr-i18n-offline-scoring-v5`). A run
+directory written by an earlier version cannot be resumed; start a new one.
 
 - Model transcripts are cleaned before text scoring, as the leaderboard does: each segment goes through a
   Python port of the leaderboard's transcript cleaner (silverify: tag, label, emphasis and unintelligible-marker
@@ -34,8 +37,8 @@
 - `run` scores a failed request as 100% error in WER, CER and cpWER (`track_status: failure_100` in
   `scores.jsonl`), as the leaderboard does, instead of leaving the clip out. Failed requests get no DER.
 - Every WER, CER and cpWER score is capped at 100% of its reference length, as the leaderboard does, in
-  `run`, `score` and the library: `numerator` and `value` are capped per track before pooling, and
-  `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
+  `run`, `score` and the library, `score_sample` included: `numerator` and `value` are capped per track
+  before pooling, and `numerator_uncapped` keeps the raw error count. Edit counts are unchanged.
 - Voxtral's transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
   Its top-level `text` drops the space between segments, gluing two words into one.
 - The model catalog (`dai-asr-i18n models`) lists Scribe v2 and pyannote Precision-3, which already had run

@@ -10,7 +10,7 @@ DAI-ASR-I18N is a multilingual evaluation toolkit for automatic speech recogniti
 versioned text normalization, offline error-rate scoring, and speaker-attributed metrics without
 requiring model-provider credentials.
 
-Read the [DAI-ASR-I18N v2 blog post](https://research.withdavid.ai/blog/merit) (and the
+Read the [DAIS-2 blog post](https://research.withdavid.ai/blog/dais) (and the
 [v1 post](https://research.withdavid.ai/blog/dai-asr-i18n)) and explore the
 [DAI-ASR-I18N dataset on Hugging Face](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N).
 

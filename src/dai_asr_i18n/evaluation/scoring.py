@@ -9,7 +9,27 @@ from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.scoring import score_pair, score_speakers
 from dai_asr_i18n.scoring.diarization import der, jer, speaker_count
 from dai_asr_i18n.scoring.empty_reference import sample_metric
-from dai_asr_i18n.scoring.models import EditCounts
+from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
+
+TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+
+
+def _cap_text_metrics(result: dict) -> dict:
+    """Cap each track's text error at its reference length (100%), as the leaderboard does.
+
+    A row with an empty reference that already carries the empty-reference rate (``expected_reference_units``,
+    from ``sample_metric``) keeps that rate, capped at 100%, instead of the 100% an empty reference would get.
+    """
+    for name, value in result["metrics"].items():
+        if name in TEXT_METRICS:
+            counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
+            value["numerator_uncapped"] = value["numerator"]
+            value["numerator"] = capped_errors(counts)
+            if "expected_reference_units" in value:
+                value["value"] = min(value["value"], 1.0)
+            else:
+                value["value"] = capped_error_rate(counts)
+    return result
 
 
 def score_sample(
@@ -131,4 +151,5 @@ def score_sample(
             count = speaker_count(reference.speaker_count_timeline, timeline, **kwargs)
             for key, value in (("sca", count.accuracy), ("spk_count_mae", count.absolute_error)):
                 metrics[key] = {"numerator": value, "denominator": 1, "value": value}
-    return {"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable}
+    # Text errors are capped at the reference length (100%) per track, as in `run` and on the leaderboard.
+    return _cap_text_metrics({"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable})

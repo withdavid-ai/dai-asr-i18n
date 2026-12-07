@@ -135,6 +135,6 @@ def test_encoding_identity_prevents_resuming_an_old_upload_protocol(tmp_path):
     spec["backend"].pop("audio_encoding")
     spec_path.write_text(json.dumps(spec))
     calls = len(backend.calls)
-    with pytest.raises(ValueError, match="different dataset selection or run config"):
+    with pytest.raises(ValueError, match="different backend"):
         run_inference(dataset, config, output, backend=backend)
     assert len(backend.calls) == calls

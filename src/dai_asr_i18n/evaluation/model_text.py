@@ -6,9 +6,8 @@ and scoring it. This module is a line-for-line Python port of that cleaner: the 
 emptying a segment that is only a malformed speaker token). Each segment is cleaned separately, before
 segments are joined. Only text changes; segment timings and speaker labels do not.
 
-Source: davidai-ml `asr-benchmark/execution-phase/vendor/silverify/silverify-text.ts` (which mirrors the
-production service) and `src/carrara/asr/scoring/silverify.py`, at the version that includes davidai-ml
-#504 (a tag opener that never closes keeps the words after it). Comments give the original step numbers.
+Source: the leaderboard's transcript cleaner, at the version in which a tag opener that never closes
+keeps the words after it. Comments give the original step numbers.
 
 JavaScript regex semantics are kept where Python's differ: `\\d` and `\\b` are ASCII-only (written as
 `[0-9]` and explicit lookarounds), and `$` means end of string (written `\\Z`).

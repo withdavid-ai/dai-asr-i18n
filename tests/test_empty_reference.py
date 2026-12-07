@@ -127,3 +127,29 @@ def test_dual_row_of_two_empty_references_is_capped_at_100_percent(tmp_path):
     dual = next(r for r in rows if r["result"]["condition"] == "dual")["result"]["metrics"]["wer"]
     assert dual["expected_reference_units"] == pytest.approx(2 * EN_WER)
     assert dual["value"] == 1.0
+
+
+@pytest.mark.parametrize(("condition", "diarizes"), [("dual", False), ("mono", False), ("mono", True)])
+def test_score_sample_caps_a_looping_transcript_at_its_reference_length(condition, diarizes):
+    looping = blob(" ".join(["hello world"] * 3))
+    hypothesis = {"ch1": looping, "ch2": blob("good morning")} if condition == "dual" else looping
+    if diarizes:
+        hypothesis = {
+            "verbatim": {
+                "segments": [
+                    {**looping["verbatim"]["segments"][0], "speaker": "A"},
+                    {"text": "good morning", "start_ms": 1000.0, "end_ms": 2000.0, "speaker": "B"},
+                ]
+            }
+        }
+    result = score_sample(
+        reference(text=("hello", "good morning")),
+        hypothesis,
+        condition=condition,
+        transcribes=True,
+        diarizes=diarizes,
+    )
+    for name in ("wer", "cpwer") if diarizes else ("wer",):
+        wer = result["metrics"][name]
+        assert wer["numerator_uncapped"] > wer["denominator"] == 3
+        assert (wer["numerator"], wer["value"]) == (3, 1.0)

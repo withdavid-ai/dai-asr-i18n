@@ -9,13 +9,13 @@ from dai_asr_i18n.datasets.models import BenchmarkClip
 from dai_asr_i18n.evaluation._reference_validation import merge_speech_intervals
 from dai_asr_i18n.evaluation.model_text import clean_model_segment
 from dai_asr_i18n.evaluation.references import BenchmarkReference
-from dai_asr_i18n.evaluation.scoring import score_sample
+from dai_asr_i18n.evaluation.scoring import TEXT_METRICS, _cap_text_metrics, score_sample
 from dai_asr_i18n.inference.base import Transcript
 from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
 from dai_asr_i18n.scoring import score_pair
 from dai_asr_i18n.scoring.diarization import DiarizationSegment
 from dai_asr_i18n.scoring.empty_reference import sample_metric
-from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
+from dai_asr_i18n.scoring.models import EditCounts, capped_errors
 
 
 def reference_from_clip(clip: BenchmarkClip) -> BenchmarkReference:
@@ -93,27 +93,6 @@ def _blob(
     }
 
 
-TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
-
-
-def _cap_text_metrics(result: dict) -> dict:
-    """Cap each track's text error at its reference length (100%), as the leaderboard does.
-
-    A row with an empty reference that already carries the empty-reference rate (``expected_reference_units``,
-    from ``sample_metric``) keeps that rate, capped at 100%, instead of the 100% an empty reference would get.
-    """
-    for name, value in result["metrics"].items():
-        if name in TEXT_METRICS:
-            counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
-            value["numerator_uncapped"] = value["numerator"]
-            value["numerator"] = capped_errors(counts)
-            if "expected_reference_units" in value:
-                value["value"] = min(value["value"], 1.0)
-            else:
-                value["value"] = capped_error_rate(counts)
-    return result
-
-
 def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel: str, model) -> dict:
     """Called immediately after inference; scoring failure never retries inference."""
     reference = reference_from_clip(clip)
@@ -152,7 +131,7 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         word_activity=word_activity,
         check_word_coverage=model.backend == "mai-transcribe",
     )
-    result = score_sample(
+    return score_sample(
         reference,
         blob,
         condition="mono",
@@ -160,7 +139,6 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         diarizes=model.diarizes,
         provider="gemini_transcribe" if model.backend == "gemini-transcribe" else None,
     )
-    return _cap_text_metrics(result)
 
 
 def score_failed_task(clip: BenchmarkClip, channel: str, model) -> dict:
