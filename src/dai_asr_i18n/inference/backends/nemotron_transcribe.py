@@ -156,9 +156,10 @@ def build_request(model_id: str, mode: str, language: str, audio_b64: str, mime_
 
 
 def scored_text(content: str, *, guardrail: bool) -> str:
-    """Tags removed and whitespace collapsed, then the loop guardrail, in the leaderboard's order."""
-    text = " ".join(TAG.sub(" ", content).split())
-    return cleanup_generation_loops(text) if guardrail else text
+    """The loop guardrail on the raw output, then tags removed and whitespace collapsed: the leaderboard's order."""
+    if guardrail:
+        content = cleanup_generation_loops(content)
+    return " ".join(TAG.sub(" ", content).split())
 
 
 class Nemotron35TranscribeBackend(InferenceBackend):

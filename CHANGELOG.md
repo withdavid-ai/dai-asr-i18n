@@ -29,6 +29,8 @@
   `sov`).
 - The Voxtral backend uploads 16-bit PCM WAV, as its `audio/wav` content type says and as the leaderboard
   runs did. It sent the release FLAC under that label. The samples are unchanged.
+- Nemotron 3.5 Transcribe applies the loop guardrail to the raw output, then removes tags, as the leaderboard
+  did. It removed tags first, which can leave part of a loop in the scored text.
 - `deploy/modal_run.py` no longer fails at container startup: it read `pyproject.toml`, which exists only on
   the machine that launches the run. Containers now take the package version and source hash from the image.
 
