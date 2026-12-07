@@ -29,8 +29,8 @@
   `sov`).
 - The Voxtral backend uploads 16-bit PCM WAV, as its `audio/wav` content type says and as the leaderboard
   runs did. It sent the release FLAC under that label. The samples are unchanged.
-- Nemotron 3.5 Transcribe applies the loop guardrail to the raw output, then removes tags, as the leaderboard
-  did. It removed tags first, which can leave part of a loop in the scored text.
+- Nemotron 3.5 Transcribe cleans a partial output kept at the token limit as the leaderboard did: the loop
+  guardrail on the raw output, then tags removed. Complete outputs keep their order (tags, then the guardrail).
 - Long-clip windowing (Granite, Nova Sonic, SOV, Qwen, Muse) now gives the windows the leaderboard runs sent. The
   clip is mixed to mono and resampled to 16 kHz (soxr HQ, as `librosa.resample` does) before the cuts are
   planned, and each window is written from that audio; it was cut at the native rate and resampled per window.

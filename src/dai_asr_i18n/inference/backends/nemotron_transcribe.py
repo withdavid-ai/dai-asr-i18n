@@ -155,11 +155,19 @@ def build_request(model_id: str, mode: str, language: str, audio_b64: str, mime_
     }
 
 
-def scored_text(content: str, *, guardrail: bool) -> str:
-    """The loop guardrail on the raw output, then tags removed and whitespace collapsed: the leaderboard's order."""
-    if guardrail:
-        content = cleanup_generation_loops(content)
-    return " ".join(TAG.sub(" ", content).split())
+def scored_text(content: str, *, guardrail: bool, limit_hit: bool = False) -> str:
+    """The scored text, cleaned in the leaderboard's order.
+
+    A complete output: tags removed and whitespace collapsed, then the loop guardrail. A partial output kept at the
+    token limit: the guardrail on the raw output (once when the partial was kept, once more on every output), then
+    tags removed.
+    """
+    if not guardrail:
+        return " ".join(TAG.sub(" ", content).split())
+    if limit_hit:
+        content = cleanup_generation_loops(cleanup_generation_loops(content))
+        return " ".join(TAG.sub(" ", content).split())
+    return cleanup_generation_loops(" ".join(TAG.sub(" ", content).split()))
 
 
 class Nemotron35TranscribeBackend(InferenceBackend):
@@ -315,7 +323,9 @@ class Nemotron35TranscribeBackend(InferenceBackend):
         limit_hit = finish_reason != "stop"
         if limit_hit and not (finish_reason == "length" and self.config.options.get("score_partial_on_limit", True)):
             raise ValueError(f"incomplete Nemotron transcription: finish_reason={finish_reason}")
-        text = scored_text(content, guardrail=bool(self.config.options.get("loop_guardrail", True)))
+        text = scored_text(
+            content, guardrail=bool(self.config.options.get("loop_guardrail", True)), limit_hit=limit_hit
+        )
         if not math.isfinite(duration):
             raise ValueError("audio duration must be finite")
         return Transcript(

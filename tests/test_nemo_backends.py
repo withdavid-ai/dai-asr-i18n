@@ -326,10 +326,12 @@ def test_loop_guardrail_matches_the_model_card():
     assert scored_text("<spk:1> uno <ev:laugh> dos", guardrail=True) == "uno dos"
 
 
-def test_loop_guardrail_runs_on_the_raw_output_before_tags_are_removed():
-    # The leaderboard's order: the block with its tag repeats 25 times and collapses to one. Removing the tags first
-    # would leave "so yes so yes".
-    assert scored_text("so <spk:1> yes " * 25, guardrail=True) == "so yes"
+def test_loop_guardrail_order_follows_the_leaderboard():
+    looping = "so <spk:1> yes " * 25
+    # A complete output: tags first (the run's own cleaning), then the guardrail (added to every output later).
+    assert scored_text(looping, guardrail=True) == "so yes so yes"
+    # A partial kept at the token limit: the guardrail on the raw output, then tags.
+    assert scored_text(looping, guardrail=True, limit_hit=True) == "so yes"
 
 
 def test_nemotron35_transcribe_catalog_entry_is_valid():
