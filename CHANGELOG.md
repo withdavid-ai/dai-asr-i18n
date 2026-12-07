@@ -27,6 +27,8 @@
 - `deploy/modal_run.py` dispatches the new hosted backends, and builds one open-weight GPU image per run
   with `DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite`,
   `sov`).
+- `deploy/modal_run.py` no longer fails at container startup: it read `pyproject.toml`, which exists only on
+  the machine that launches the run. Containers now take the package version and source hash from the image.
 
 ## 2.2.0
 

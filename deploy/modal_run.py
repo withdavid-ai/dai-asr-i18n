@@ -46,10 +46,12 @@ def _package_version() -> str:
     return str(tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"])
 
 
-SOURCE_ENV = {
-    "DAI_ASR_I18N_PACKAGE_VERSION": _package_version(),
-    "DAI_ASR_I18N_SOURCE_SHA256": _source_sha256(),
-}
+# The repository is only on the machine that launches the run; containers read the values the image sets.
+SOURCE_ENV = (
+    {"DAI_ASR_I18N_PACKAGE_VERSION": _package_version(), "DAI_ASR_I18N_SOURCE_SHA256": _source_sha256()}
+    if modal.is_local()
+    else {key: os.environ.get(key, "") for key in ("DAI_ASR_I18N_PACKAGE_VERSION", "DAI_ASR_I18N_SOURCE_SHA256")}
+)
 HOSTED_BACKENDS = frozenset(
     {
         "assemblyai",
