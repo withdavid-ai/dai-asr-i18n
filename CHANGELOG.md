@@ -38,6 +38,8 @@
   mid-speech at the limit. Only continuous speech is still cut at the limit.
 - `deploy/modal_run.py` no longer fails at container startup: it read `pyproject.toml`, which exists only on
   the machine that launches the run. Containers now take the package version and source hash from the image.
+- Open-weight GPU runs on Modal start: the stack image now sets `DAI_ASR_I18N_MODAL_STACK`, so containers define
+  the stack's shard function.
 
 ## 2.2.0
 

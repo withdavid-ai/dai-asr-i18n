@@ -305,7 +305,13 @@ def _stack_image(stack: str) -> tuple[modal.Image, dict[str, str]]:
 if STACK:
     _image, _stack_env = _stack_image(STACK)
     stack_image = _image.env(
-        {"DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES), **_stack_env, **SOURCE_ENV}
+        {
+            "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
+            # Containers import this module again; without the stack, run_stack_shard would not exist there.
+            "DAI_ASR_I18N_MODAL_STACK": STACK,
+            **_stack_env,
+            **SOURCE_ENV,
+        }
     ).add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
 
 
