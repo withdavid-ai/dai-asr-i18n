@@ -207,7 +207,9 @@ def _nemo_image(*packages: str) -> modal.Image:
         modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
         .apt_install("ffmpeg", "libsndfile1", "sox", "build-essential", "g++", "cmake", "pkg-config")
         .env({"CC": "gcc", "CXX": "g++", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
-        .pip_install(*packages, "soundfile==0.14.0", "huggingface-hub==0.36.0", *PACKAGE_DEPS)
+        .pip_install(*packages, "soundfile==0.14.0", "huggingface-hub==0.36.0")
+        # A second layer: NeMo declares jiwer<4 for its training metrics, and scoring needs the package's jiwer 4.
+        .pip_install(*PACKAGE_DEPS)
     )
 
 

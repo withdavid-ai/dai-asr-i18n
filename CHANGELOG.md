@@ -40,6 +40,8 @@
   the machine that launches the run. Containers now take the package version and source hash from the image.
 - Open-weight GPU runs on Modal start: the stack image now sets `DAI_ASR_I18N_MODAL_STACK`, so containers define
   the stack's shard function.
+- The NeMo images (`parakeet`, `nemotron-asr`) build: the package's pinned scoring dependencies install after NeMo,
+  whose `jiwer<4` pin conflicted with the package's `jiwer==4.0.0`.
 
 ## 2.2.0
 
