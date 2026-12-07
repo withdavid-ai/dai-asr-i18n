@@ -55,6 +55,7 @@ SOURCE_ENV = (
 HOSTED_BACKENDS = frozenset(
     {
         "assemblyai",
+        "aws-transcribe",
         "azure-llm-speech",
         "deepgram",
         "elevenlabs",

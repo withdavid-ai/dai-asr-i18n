@@ -124,7 +124,7 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
         return _cap_text_metrics(
             {"language": reference.language, "condition": channel, "metrics": metrics, "unavailable": {}}
         )
-    word_activity = model.backend in {"elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
+    word_activity = model.backend in {"aws-transcribe", "elevenlabs", "mai-transcribe", "gemini-transcribe", "xai-grok"}
     blob = _blob(
         transcript,
         diarizes=model.diarizes,

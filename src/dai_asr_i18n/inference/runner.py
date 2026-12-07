@@ -22,6 +22,7 @@ from dai_asr_i18n.datasets.models import AudioAsset, BenchmarkClip
 from dai_asr_i18n.datasets.validation import sha256_file
 from dai_asr_i18n.inference.backends import (
     AssemblyAIBackend,
+    AwsTranscribeBackend,
     AzureLlmSpeechBackend,
     CohereTranscribeBackend,
     DeepgramBackend,
@@ -97,6 +98,7 @@ def _safe_error(error: Exception) -> str:
 def _backend_for(config: RunConfig) -> InferenceBackend:
     backends = {
         "assemblyai": AssemblyAIBackend,
+        "aws-transcribe": AwsTranscribeBackend,
         "azure-llm-speech": AzureLlmSpeechBackend,
         "cohere-transcribe-vllm": CohereTranscribeBackend,
         "deepgram": DeepgramBackend,
@@ -662,7 +664,9 @@ def run_inference(
                 report_progress(clip.clip_id, channel)
                 continue
             started = time.monotonic()
-            transcript = selected_backend.transcribe(audio_path, language=_inference_language(clip, config))
+            transcript = selected_backend.transcribe_channel(
+                audio_path, language=_inference_language(clip, config), channel=channel
+            )
             elapsed_s = time.monotonic() - started
             hypothesis_by_speaker = transcript.text_by_speaker()
             if not hypothesis_by_speaker and channel != "mono":

@@ -105,7 +105,13 @@ python -m pip install ".[audio,speaker]"
 python -m pip install ".[audio,local]"    # local inference
 python -m pip install ".[audio,hosted]"   # hosted APIs
 python -m pip install ".[audio,hosted,aws]"  # Amazon Nova 2 Sonic (Python 3.12 or later)
+python -m pip install ".[audio,aws]"         # Amazon Transcribe
 ```
+
+Amazon Transcribe reads audio only from S3. Its run profile uploads each channel to the bucket named by
+`AWS_TRANSCRIBE_BUCKET`, a bucket you own in the profile's region (`us-east-2`), and deletes the upload when the
+job ends. Your AWS credentials need Transcribe job permissions and `s3:PutObject`, `s3:GetObject` and
+`s3:DeleteObject` on that bucket.
 
 ## Features
 

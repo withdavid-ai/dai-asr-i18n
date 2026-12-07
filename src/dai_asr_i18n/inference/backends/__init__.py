@@ -1,6 +1,7 @@
 """Built-in local and hosted inference backends."""
 
 from dai_asr_i18n.inference.backends.assemblyai import AssemblyAIBackend
+from dai_asr_i18n.inference.backends.aws_transcribe import AwsTranscribeBackend
 from dai_asr_i18n.inference.backends.azure_speech import AzureLlmSpeechBackend
 from dai_asr_i18n.inference.backends.cohere import CohereTranscribeBackend
 from dai_asr_i18n.inference.backends.deepgram import DeepgramBackend
@@ -24,6 +25,7 @@ from dai_asr_i18n.inference.backends.xai import XaiGrokBackend
 
 __all__ = [
     "AssemblyAIBackend",
+    "AwsTranscribeBackend",
     "AzureLlmSpeechBackend",
     "CohereTranscribeBackend",
     "DeepgramBackend",

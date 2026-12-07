@@ -6,6 +6,13 @@
   catalog entry. It sends the leaderboard run's request (verbatim prompt naming the clip's language, 16 kHz mono
   WAV, `temperature` 0, `max_tokens` 4096, reasoning off, zero-data-retention endpoints only) and splits clips
   over 165 s on silence. Needs `OPENROUTER_API_KEY`.
+- Amazon Transcribe (`aws-transcribe` profile, `aws-transcribe` backend, catalog key `aws_transcribe`), with the
+  leaderboard run's request: the clip's language pinned to one Transcribe code, WAV input, and speaker labels
+  (`ShowSpeakerLabels`, `MaxSpeakerLabels = 10`) on the mono mix only. Transcribe reads audio from S3, so the
+  backend uploads each channel to your own bucket, named by `AWS_TRANSCRIBE_BUCKET`, and deletes it after the job.
+  Mono diarization is scored from its word timings, as the leaderboard did. Uses the `aws` extra.
+- Backends can send a different request per channel: the runner calls `transcribe_channel`, which by default
+  calls `transcribe`.
 - Run profiles for the leaderboard models that had none. Each sends the request the leaderboard run sent:
   - Hosted: AssemblyAI STT 3.7 (`assemblyai-stt-3.7`), Azure LLM Speech with the verbatim prompt
     (`azure-llm-speech-verbatim-prompt`), Amazon Nova 2 Sonic in us-west-2 (`amazon-nova-2-sonic`), Reson8

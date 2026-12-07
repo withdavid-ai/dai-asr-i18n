@@ -107,3 +107,12 @@ class InferenceBackend(ABC):
     @abstractmethod
     def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
         """Run one inference call from a local audio file."""
+
+    def transcribe_channel(self, audio_path: Path, *, language: str | None, channel: str) -> Transcript:
+        """Run one inference call for one run channel (ch1, ch2 or mono).
+
+        The runner calls this. The default sends the same request for every channel; a backend whose
+        request depends on the channel overrides it.
+        """
+
+        return self.transcribe(audio_path, language=language)

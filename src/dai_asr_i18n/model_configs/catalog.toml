@@ -31,4 +31,5 @@ model_keys = [
   "voxtral_mini_v3_transcribe",
   "voxtral_small_transcribe",
   "inkling",
+  "aws_transcribe",
 ]
