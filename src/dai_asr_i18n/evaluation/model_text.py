@@ -1,8 +1,8 @@
 """Clean one model transcript segment the way the leaderboard did before scoring it.
 
-The leaderboard cleans every model segment with its transcript cleaner ("silverify") before normalizing
+The leaderboard cleans every model segment with its transcript cleaner before normalizing
 and scoring it. This module is a line-for-line Python port of that cleaner: the pure-text function
-`silverifyText` and the two steps applied after it (dropping localized unintelligible markers, and
+`cleaner_text` and the two steps applied after it (dropping localized unintelligible markers, and
 emptying a segment that is only a malformed speaker token). Each segment is cleaned separately, before
 segments are joined. Only text changes; segment timings and speaker labels do not.
 
@@ -139,8 +139,8 @@ def _zh_period(m: regex.Match[str]) -> str:
     return m.group(0) if "." in before3 else "\u3002"
 
 
-def silverify_text(text: str, unintelligible_tag: str, lang: str = "") -> str:
-    """`silverifyText`: one segment's text after the cleaner. `lang` is the uppercase language code."""
+def cleaner_text(text: str, unintelligible_tag: str, lang: str = "") -> str:
+    """One segment's text after the cleaner. `lang` is the uppercase language code."""
     result = text
 
     # 0. English [unintelligible] becomes the localized tag, which survives bracket stripping.
@@ -282,7 +282,7 @@ def silverify_text(text: str, unintelligible_tag: str, lang: str = "") -> str:
     return result.strip()
 
 
-# --- The two steps applied after silverifyText (silverify.py) -------------------------------------------
+# --- The two steps applied after cleaner_text ---------------------------------------------------------------
 
 _TAG_NAMES = "|".join(regex.escape(t) for t in sorted(set(UNINTELLIGIBLE_TAG.values())))
 _MARKER_RE = regex.compile(
@@ -329,7 +329,7 @@ def clean_model_segment(text: str, language: str | None) -> str:
     """One model segment's text after the leaderboard's cleaner."""
     lang = (language or "").split("-")[0].upper()
     tag = UNINTELLIGIBLE_TAG.get(lang, "unintelligible")
-    return drop_speaker_control_fragment(drop_unintelligible(silverify_text(text, tag, lang)))
+    return drop_speaker_control_fragment(drop_unintelligible(cleaner_text(text, tag, lang)))
 
 
 def clean_model_segments(blob: dict, language: str | None) -> dict:

@@ -1,5 +1,5 @@
 {
- "source": "the leaderboard's transcript cleaner and its two post-steps, silver key 8826f9422f82ec95 (an unclosed tag opener keeps the words after it), run through bun",
+ "source": "the leaderboard's transcript cleaner and its two post-steps, at the version in which an unclosed tag opener keeps the words after it",
  "cases": [
   {
    "language": "en",

@@ -1,4 +1,4 @@
-"""The leaderboard's model-transcript cleaner (a port of silverify) and its use in scoring."""
+"""The leaderboard's model-transcript cleaner (a line-for-line port) and its use in scoring."""
 
 import json
 from pathlib import Path
@@ -10,11 +10,11 @@ from dai_asr_i18n.evaluation.model_text import clean_model_segment, clean_model_
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.evaluation.scoring import score_sample
 
-PARITY = json.loads((Path(__file__).parent / "fixtures/silverify-parity.json").read_text())["cases"]
+PARITY = json.loads((Path(__file__).parent / "fixtures/cleaner-parity.json").read_text())["cases"]
 
 
 @pytest.mark.parametrize("case", PARITY, ids=[f"{c['language']}-{c['rule']}" for c in PARITY])
-def test_port_matches_silverify_exactly(case):
+def test_port_matches_the_leaderboard_cleaner_exactly(case):
     """Expected outputs were produced by the leaderboard's TypeScript cleaner itself."""
     assert clean_model_segment(case["input"], case["language"]) == case["cleaned"]
 

@@ -6,11 +6,11 @@ Scores are not comparable with 2.1.0: the scoring policy changed (`dai-asr-i18n-
 directory written by an earlier version cannot be resumed; start a new one.
 
 - Model transcripts are cleaned before text scoring, as the leaderboard does: each segment goes through a
-  Python port of the leaderboard's transcript cleaner (silverify: tag, label, emphasis and unintelligible-marker
+  Python port of the leaderboard's transcript cleaner (tag, label, emphasis and unintelligible-marker
   removal, punctuation and dash spacing, and the Telugu, Chinese, Japanese, Thai, Arabic, Korean, Italian and
   French rules), then is normalized. WER, CER, SER and cpWER read the cleaned text; timing metrics and the
   stored output are unchanged. The port matches the TypeScript cleaner string for string on 1,932,077 segments
-  (`tests/fixtures/silverify-parity.json` pins 48 rule cases).
+  (`tests/fixtures/cleaner-parity.json` pins 48 rule cases).
 - Normalizer versions. Every normalization function takes `version="v2"` (the default, unchanged behavior)
   or `version="v1"`, the normalizer of the original DAI-ASR-I18N benchmark (every 1.x release, unchanged from
   the first release through 1.2.0); any other value raises `ValueError`. The CLI's `normalize` and
@@ -22,7 +22,7 @@ directory written by an earlier version cannot be resumed; start a new one.
   `normalizer_version`. v2 output is unchanged.
 - A single sample whose reference is empty and whose hypothesis is not gets a headline-metric `value` (WER, or CER for zh, ja, ko and th) of its
   insertions over `expected_reference_units`: the language's reference speaking rate per speaker channel,
-  measured on the ASRBench public set, times the clip's minutes and the speaker channels scored. Before, the
+  measured on the DAI-ASR-I18N public split, times the clip's minutes and the speaker channels scored. Before, the
   value was 1.0 (`score_sample`) or null (`run`'s dual rows). Numerators, denominators and pooled rates are
   unchanged; the value is capped at 100% like every text score; other metrics and cpWER/cpCER/cpSER are unchanged.
 - Nemotron 3.5 Transcribe DER, JER and speaker counts use the model's own diarization timeline

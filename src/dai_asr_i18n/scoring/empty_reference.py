@@ -8,7 +8,7 @@ times the clip's length in minutes, times the number of speaker channels scored.
 This changes only the sample's `value`. Its `numerator` and `denominator` stay as counted, so pooled
 (corpus-level) rates, which sum numerators and denominators, are unchanged.
 
-Where the rates come from: they were measured on the ASRBench public set, as units of reference text
+Where the rates come from: they were measured on the DAI-ASR-I18N public split, as units of reference text
 per minute of reference speech, per speaker channel. The measured table is keyed `language|metric|segmenter`
 (e.g. `ar|wer|asr.seg.word`); the comment on each entry below names the segmenter its units were counted
 with. Only each language's headline metric is kept, as `metric_selection_for_language` chooses it: CER for

@@ -344,7 +344,7 @@ When a sample's reference is empty and its hypothesis is not, its headline metri
 and th; Vietnamese WER counts syllables) divides the
 insertions by the units a reference of the clip's length would hold: the language's reference speaking rate
 per speaker channel, times the clip's minutes, times the speaker channels scored. The rates were measured
-on the ASRBench public set (`dai_asr_i18n/scoring/empty_reference.py`). The row records them as
+on the DAI-ASR-I18N public split (`dai_asr_i18n/scoring/empty_reference.py`). The row records them as
 `expected_reference_units`. Like every text score it is capped at 100%. Numerators and denominators are unchanged, so pooled rates are unchanged. Scoring problems appear in
 `unavailable` and do not trigger another paid inference request. Resume uses this run's own
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.
