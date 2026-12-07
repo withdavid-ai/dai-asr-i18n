@@ -1,0 +1,23 @@
+# Executable inference run profile.
+schema_version = 1
+name = "inkling-openrouter-verbatim-langhint-v1"
+channels = ["ch1", "ch2", "mono"]
+sample_rate_hz = 16000
+
+[model]
+backend = "inkling-openrouter"
+model_id = "thinkingmachines/inkling"
+environment = ["OPENROUTER_API_KEY"]
+transcribes = true
+diarizes = false
+
+[model.options]
+prompt = "Transcribe this audio verbatim. The speech is in {language}. Output only the transcript, with no translation, summary or commentary."
+audio_format = "wav"
+temperature = 0
+# Sent as max_tokens.
+max_output_length = 4096
+reasoning_effort = "none"
+provider_zdr = true
+max_input_s = 165.0
+window_target_factor = 0.98

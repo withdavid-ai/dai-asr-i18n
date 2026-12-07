@@ -8,6 +8,7 @@ from dai_asr_i18n.inference.backends.elevenlabs import ElevenLabsBackend
 from dai_asr_i18n.inference.backends.faster_whisper import FasterWhisperBackend
 from dai_asr_i18n.inference.backends.gemini import GeminiTranscribeBackend
 from dai_asr_i18n.inference.backends.granite import GraniteSpeechBackend
+from dai_asr_i18n.inference.backends.inkling import InklingOpenRouterBackend
 from dai_asr_i18n.inference.backends.mai import MaiTranscribeBackend
 from dai_asr_i18n.inference.backends.meta import MetaMuseBackend
 from dai_asr_i18n.inference.backends.mistral import MistralVoxtralBackend
@@ -30,6 +31,7 @@ __all__ = [
     "FasterWhisperBackend",
     "GeminiTranscribeBackend",
     "GraniteSpeechBackend",
+    "InklingOpenRouterBackend",
     "MaiTranscribeBackend",
     "MetaMuseBackend",
     "MistralVoxtralBackend",

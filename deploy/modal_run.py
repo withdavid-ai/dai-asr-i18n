@@ -59,6 +59,7 @@ HOSTED_BACKENDS = frozenset(
         "deepgram",
         "elevenlabs",
         "gemini-transcribe",
+        "inkling-openrouter",
         "mai-transcribe",
         "meta-muse",
         "mistral-voxtral",

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Inkling through OpenRouter: the `inkling-openrouter` backend, the `inkling-openrouter` run profile and the `inkling`
+  catalog entry. It sends the leaderboard run's request (verbatim prompt naming the clip's language, 16 kHz mono
+  WAV, `temperature` 0, `max_tokens` 4096, reasoning off, zero-data-retention endpoints only) and splits clips
+  over 165 s on silence. Needs `OPENROUTER_API_KEY`.
 - Run profiles for the leaderboard models that had none. Each sends the request the leaderboard run sent:
   - Hosted: AssemblyAI STT 3.7 (`assemblyai-stt-3.7`), Azure LLM Speech with the verbatim prompt
     (`azure-llm-speech-verbatim-prompt`), Amazon Nova 2 Sonic in us-west-2 (`amazon-nova-2-sonic`), Reson8
