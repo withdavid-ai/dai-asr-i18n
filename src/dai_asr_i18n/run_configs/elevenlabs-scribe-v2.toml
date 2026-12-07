@@ -16,4 +16,4 @@ diarize = true
 timestamps_granularity = "word"
 temperature = 0.0
 seed = 0
-tag_audio_events = true
+tag_audio_events = false
