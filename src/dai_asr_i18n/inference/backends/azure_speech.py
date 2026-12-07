@@ -10,15 +10,12 @@ https://learn.microsoft.com/en-us/azure/ai-services/speech-service/fast-transcri
 
 from __future__ import annotations
 
-import io
 import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-import soundfile as sf
-
-from dai_asr_i18n.inference.backends.hosted import HostedBackend, checked_request, require_httpx
+from dai_asr_i18n.inference.backends.hosted import HostedBackend, checked_request, pcm16_wav_bytes, require_httpx
 from dai_asr_i18n.inference.base import Transcript, TranscriptSegment, TranscriptWord
 from dai_asr_i18n.inference.config import ModelConfig
 from dai_asr_i18n.inference.word_coverage import word_text_coverage_complete
@@ -64,17 +61,6 @@ def _interval(value: dict[str, object]) -> tuple[float, float]:
     if not 0 <= start <= end < float("inf"):
         raise ValueError("Azure LLM Speech returned an invalid time interval")
     return start, end
-
-
-def _wav_bytes(audio_path: Path) -> bytes:
-    """The audio as 16-bit PCM WAV, the container the leaderboard run uploaded; samples are unchanged."""
-
-    if sf.info(audio_path).format == "WAV":
-        return audio_path.read_bytes()
-    samples, sample_rate = sf.read(audio_path, dtype="int16", always_2d=True)
-    buffer = io.BytesIO()
-    sf.write(buffer, samples, sample_rate, format="WAV", subtype="PCM_16")
-    return buffer.getvalue()
 
 
 def request_definition(language: str, *, task: str, prompt: str | None) -> dict[str, Any]:
@@ -190,7 +176,7 @@ class AzureLlmSpeechBackend(HostedBackend):
             code, task=self.config.options["task"], prompt=self.config.options.get("prompt")
         )
         endpoint = self._endpoint()
-        audio = _wav_bytes(audio_path)
+        audio = pcm16_wav_bytes(audio_path)
         httpx = require_httpx()
 
         def request():

@@ -7,7 +7,7 @@ import math
 import unicodedata
 from pathlib import Path
 
-from dai_asr_i18n.inference.backends.hosted import HostedBackend, checked_request, require_httpx
+from dai_asr_i18n.inference.backends.hosted import HostedBackend, checked_request, pcm16_wav_bytes, require_httpx
 from dai_asr_i18n.inference.base import Transcript, TranscriptSegment
 from dai_asr_i18n.inference.config import ModelConfig
 
@@ -57,7 +57,8 @@ class MistralVoxtralBackend(HostedBackend):
         fields.extend((timestamp_field, (None, str(value))) for value in granularities)
         if self.config.options.get("language_hint") and language:
             fields.append(("language", (None, language.split("-")[0].lower())))
-        fields.append(("file", (audio_path.name, audio_path.read_bytes(), "audio/wav")))
+        # A 16-bit PCM WAV, as its content type says and as the leaderboard runs uploaded.
+        fields.append(("file", (f"{audio_path.stem}.wav", pcm16_wav_bytes(audio_path), "audio/wav")))
         response = checked_request(
             lambda: httpx.post(
                 ENDPOINT,

@@ -116,6 +116,29 @@ def test_mistral_voxtral_uploads_local_file_and_parses_speakers(tmp_path: Path, 
     assert not any(name == "language" for name, _ in captured["files"])
 
 
+def test_mistral_voxtral_uploads_flac_as_the_same_samples_in_a_wav(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    captured: dict = {}
+
+    def post(*args, **kwargs):
+        captured.update(kwargs)
+        return Response({"model": model_id, "text": "hi", "segments": [{"text": "hi", "speaker_id": "0"}]})
+
+    monkeypatch.setattr("dai_asr_i18n.inference.backends.mistral.require_httpx", lambda: SimpleNamespace(post=post))
+    monkeypatch.setattr("dai_asr_i18n.inference.backends.hosted.require_httpx", lambda: SimpleNamespace())
+    samples = (np.sin(np.arange(4410) / 7) * 12000).astype(np.int16)
+    sf.write(tmp_path / "ch1.flac", samples, 44_100, format="FLAC", subtype="PCM_16")
+    config = load_run_config("mistral-voxtral-mini-transcribe-3.0").model
+    model_id = config.model_id
+    backend = MistralVoxtralBackend(config, credentials={"MISTRAL_API_KEY": "x"})
+    backend.transcribe(tmp_path / "ch1.flac", language="en")
+    name, (filename, data, content_type) = captured["files"][-1]
+    assert (name, filename, content_type) == ("file", "ch1.wav", "audio/wav")
+    (tmp_path / "upload.wav").write_bytes(data)
+    assert sf.info(tmp_path / "upload.wav").subtype == "PCM_16"
+    uploaded, rate = sf.read(tmp_path / "upload.wav", dtype="int16")
+    assert rate == 44_100 and np.array_equal(uploaded, samples)
+
+
 def test_mistral_voxtral_text_keeps_the_space_between_segments(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     def post(*args, **kwargs):
         return Response(

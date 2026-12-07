@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import importlib.metadata
+import io
 import math
 import os
 import random
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
+
+import soundfile as sf
 
 from dai_asr_i18n.inference.base import InferenceBackend, TranscriptSegment, TranscriptWord
 from dai_asr_i18n.inference.config import ModelConfig
@@ -143,4 +147,15 @@ class HostedBackend(InferenceBackend):
         }
 
 
-__all__ = ["HostedBackend", "checked_request", "require_httpx", "segments_from_words"]
+def pcm16_wav_bytes(audio_path: Path) -> bytes:
+    """The audio as 16-bit PCM WAV, the container the leaderboard runs uploaded; the samples are unchanged."""
+
+    if sf.info(audio_path).format == "WAV":
+        return audio_path.read_bytes()
+    samples, sample_rate = sf.read(audio_path, dtype="int16", always_2d=True)
+    buffer = io.BytesIO()
+    sf.write(buffer, samples, sample_rate, format="WAV", subtype="PCM_16")
+    return buffer.getvalue()
+
+
+__all__ = ["HostedBackend", "checked_request", "pcm16_wav_bytes", "require_httpx", "segments_from_words"]
