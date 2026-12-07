@@ -14,7 +14,7 @@ from dai_asr_i18n.inference.backends.meta import MetaMuseBackend
 from dai_asr_i18n.inference.backends.mistral import MistralVoxtralBackend
 from dai_asr_i18n.inference.backends.qwen import Qwen3AsrBackend
 from dai_asr_i18n.inference.backends.xai import XaiGrokBackend
-from dai_asr_i18n.inference.windowing import planned_audio_windows
+from dai_asr_i18n.inference.windowing import WINDOW_SAMPLE_RATE, planned_audio_windows
 
 
 class Response:
@@ -314,9 +314,49 @@ def test_qwen_backend_rejects_an_unpinned_model_config():
         Qwen3AsrBackend(config)
 
 
+def test_window_planner_falls_back_to_the_latest_pause_under_the_limit(tmp_path: Path):
+    # 300 s of 0.7 s words every second, with one word left out at 10 s and at 150 s: pauses of 1.3 s centred on
+    # 10.35 s and 150.35 s, and a 117.6 s window target.
+    rate = 16_000
+    rng = np.random.default_rng(0)
+    samples = rng.uniform(-0.001, 0.001, 300 * rate).astype(np.float32)
+    for second in range(300):
+        if second not in (10, 150):
+            samples[second * rate : second * rate + 11_200] = rng.uniform(-0.3, 0.3, 11_200)
+    sf.write(tmp_path / "speech.wav", samples, rate, subtype="PCM_16")
+    with planned_audio_windows(tmp_path / "speech.wav", max_input_s=120.0, target_factor=0.98) as windows:
+        cuts = [window.end_s for window in windows]
+    # No pause in [15 s, 117.6 s]: cut at the earlier pause rather than mid-speech at the limit. Continuous speech
+    # then forces a cut at the limit, the pause at 150 s is in range, and the rest has no pause again.
+    assert cuts == pytest.approx([10.35, 127.95, 150.35, 267.95, 300.0], abs=0.05)
+
+
+def test_windows_are_cut_from_the_clip_resampled_to_16_khz_as_librosa_does(tmp_path: Path):
+    librosa = pytest.importorskip("librosa")
+    rate = 44_100
+    t = np.arange(5 * rate) / rate
+    stereo = np.stack([0.4 * np.sin(2 * np.pi * 220 * t), 0.2 * np.sin(2 * np.pi * 330 * t)], axis=1)
+    stereo[int(2.5 * rate) : int(2.9 * rate)] = 0.0
+    sf.write(tmp_path / "clip.flac", stereo, rate, format="FLAC", subtype="PCM_16")
+    decoded, _ = sf.read(tmp_path / "clip.flac", dtype="float32", always_2d=True)
+    expected = librosa.resample(decoded.mean(axis=1), orig_sr=rate, target_sr=WINDOW_SAMPLE_RATE)
+    with planned_audio_windows(tmp_path / "clip.flac", max_input_s=4.0, target_factor=0.98) as windows:
+        assert len(windows) == 2
+        for window in windows:
+            written, written_rate = sf.read(window.path, dtype="int16")
+            assert written_rate == WINDOW_SAMPLE_RATE and sf.info(window.path).subtype == "PCM_16"
+            start, end = int(window.start_s * WINDOW_SAMPLE_RATE), int(window.end_s * WINDOW_SAMPLE_RATE)
+            reference_path = tmp_path / f"reference-{window.index}.wav"
+            sf.write(reference_path, np.clip(expected[start:end], -1.0, 1.0), WINDOW_SAMPLE_RATE, subtype="PCM_16")
+            assert np.array_equal(written, sf.read(reference_path, dtype="int16")[0])
+
+
 def test_window_planner_keeps_every_slice_under_margin(tmp_path: Path):
     path = _audio(tmp_path / "long.wav", duration_s=2.2)
     with planned_audio_windows(path, max_input_s=1.0, target_factor=0.98) as windows:
-        assert len(windows) == 3
+        # The only pause is the whole silent clip (midpoint 1.1 s): one cut there, the others at the limit.
+        assert [(window.start_s, window.end_s) for window in windows] == pytest.approx(
+            [(0.0, 0.98), (0.98, 1.1), (1.1, 2.08), (2.08, 2.2)]
+        )
         assert all(window.path.is_file() for window in windows)
         assert all(window.end_s - window.start_s <= 0.981 for window in windows)

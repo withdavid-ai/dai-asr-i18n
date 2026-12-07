@@ -31,6 +31,11 @@
   runs did. It sent the release FLAC under that label. The samples are unchanged.
 - Nemotron 3.5 Transcribe applies the loop guardrail to the raw output, then removes tags, as the leaderboard
   did. It removed tags first, which can leave part of a loop in the scored text.
+- Long-clip windowing (Granite, Nova Sonic, SOV, Qwen, Muse) now gives the windows the leaderboard runs sent. The
+  clip is mixed to mono and resampled to 16 kHz (soxr HQ, as `librosa.resample` does) before the cuts are
+  planned, and each window is written from that audio; it was cut at the native rate and resampled per window.
+  When no pause lies between 15 s and the window limit, the cut goes to the latest earlier pause; it was a cut
+  mid-speech at the limit. Only continuous speech is still cut at the limit.
 - `deploy/modal_run.py` no longer fails at container startup: it read `pyproject.toml`, which exists only on
   the machine that launches the run. Containers now take the package version and source hash from the image.
 

@@ -418,9 +418,9 @@ def test_nova_backend_windows_long_clips_into_separate_sessions(tmp_path: Path, 
 
     transcript = backend.transcribe(audio, language="en")
 
-    assert len(seconds) == 3 and all(value <= 4.0 for value in seconds)
+    assert len(seconds) == 4 and all(value <= 4.0 for value in seconds)
     assert sum(seconds) == pytest.approx(10.0)
-    assert transcript.text == "part1 part2 part3"
+    assert transcript.text == "part1 part2 part3 part4"
     assert transcript.metadata["windowing"] == "audio_energy_v2"
     assert transcript.metadata["request"]["max_input_s"] == 4.0
 

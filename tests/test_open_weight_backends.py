@@ -329,8 +329,8 @@ def test_granite_windows_only_clips_over_the_limit(tmp_path, monkeypatch):
     assert len(calls["requests"]) == 1
     result = backend.transcribe(_audio(tmp_path / "long.wav", duration_s=2.2), language="en")
 
-    assert len(calls["requests"]) == 4
-    assert result.text == "part2 part3 part4"
+    assert len(calls["requests"]) == 5
+    assert result.text == "part2 part3 part4 part5"
 
 
 def test_granite_fails_an_incomplete_generation(tmp_path, monkeypatch):
