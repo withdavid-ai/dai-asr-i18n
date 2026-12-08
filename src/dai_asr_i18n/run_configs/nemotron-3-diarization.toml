@@ -9,22 +9,33 @@ backend = "nemo-sortformer"
 model_id = "nvidia/Nemotron-3-Diarization"
 revision = "f667ed73aee57d40cc39428eb768b4fd87a0a29e"
 device = "cuda"
-compute_type = "float32"
+compute_type = "bfloat16"
 authenticated = false
 environment = []
 transcribes = false
 diarizes = true
 
+# The leaderboard run (internal nemotron3_ga_diarize, *-fresh-v1), field for field. The backend refuses any
+# other value: NemotronDiarizationBackend in inference/backends/nemo_asr.py.
 [model.options]
+checkpoint_filename = "Nemotron-3-Diarization.nemo"
+checkpoint_sha256 = "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d"
+nemo_commit = "cf724ac337d1ebc7d0dda1e23fb80916f52927a5"
 profile = "offline"
 max_speakers = 8
 batch_size = 1
-postprocessing = "nemo_default"
+# NeMo predlist_to_timestamps(bypass_postprocessing=True): binarize at 0.5, no padding or duration filters.
+postprocessing = "bypass"
+threshold = 0.5
+seed = 42
+float32_matmul_precision = "highest"
+cudnn_deterministic = true
 
 [model.options.streaming]
 spkcache_len = 264
 fifo_len = 40
 chunk_len = 340
-chunk_left_context = 1
+# The released checkpoint's own value, which the run kept and recorded.
+chunk_left_context = 0
 chunk_right_context = 40
 spkcache_update_period = 300

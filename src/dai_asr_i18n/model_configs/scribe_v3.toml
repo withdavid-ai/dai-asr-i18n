@@ -1,0 +1,27 @@
+schema_version = 1
+key = "scribe_v3"
+display_name = "Scribe v3"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "ElevenLabs"
+model_id = "scribe_v3"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["ar", "bn", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "mr", "pt", "ru", "ta", "te", "th", "tl", "tr", "vi", "zh"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["ELEVENLABS_API_KEY"]
+
+[parameters]
+endpoint = "https://api.elevenlabs.io/v1/speech-to-text"
+diarize = true
+timestamps_granularity = "word"
+temperature = 0.0
+seed = 0
+tag_audio_events = false
+language_hint = true
+language_code_format = "iso639-3"
+# ch1/ch2 sent through a LiteLLM gateway: no diarize, two-letter language codes.
+separated_channels_request = "litellm-gateway-v1"

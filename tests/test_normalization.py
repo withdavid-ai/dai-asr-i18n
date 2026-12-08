@@ -279,7 +279,7 @@ def test_unknown_profile_is_rejected_instead_of_silently_falling_back():
 def test_manifest_versions_normalization_scoring_and_implementation():
     manifest = normalization_manifest(include_opencc_hashes=False)
     assert manifest["policy"] == "dai-asr-i18n-normalization-v11"
-    assert manifest["scoring_policy"] == "dai-asr-i18n-offline-scoring-v4"
+    assert manifest["scoring_policy"] == "dai-asr-i18n-offline-scoring-v5"
     assert manifest["metric_policy"]["version"] == "benchmark-primary-v1"
     assert manifest["metric_policy"]["public_metric"]["zh"] == "cer"
     assert manifest["diarization_policy"] == {

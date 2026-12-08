@@ -12,8 +12,20 @@ transcribes = true
 diarizes = true
 
 [model.options]
+# Mono: the leaderboard's direct request, field for field, including three-letter language codes.
 diarize = true
 timestamps_granularity = "word"
 temperature = 0.0
 seed = 0
-tag_audio_events = true
+tag_audio_events = false
+no_verbatim = false
+use_multi_channel = false
+use_speaker_library = false
+detect_speaker_roles = false
+webhook = false
+file_format = "other"
+language_code_format = "iso639-3"
+# ch1/ch2: the request the leaderboard's channel runs sent through a LiteLLM gateway (no diarize, two-letter
+# language). 174 v2 channel tracks (175 for v3) were later re-sent with the direct request; this profile
+# reproduces the other 4,075 (v1 redo) and 4,294 (v2).
+separated_channels_request = "litellm-gateway-v1"

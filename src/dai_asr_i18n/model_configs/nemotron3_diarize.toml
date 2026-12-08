@@ -16,19 +16,22 @@ diarizes = true
 credentials = []
 
 [parameters]
-runtime = "NVIDIA-NeMo/Speech@00278b0bd95bb2b8174b88012aa21b003c59d2e9"
+runtime = "NVIDIA-NeMo/Speech@cf724ac337d1ebc7d0dda1e23fb80916f52927a5"
+checkpoint_sha256 = "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d"
 gpu = "A100"
-precision = "float32"
+precision = "bfloat16"
 profile = "offline"
 max_speakers = 8
 batch_size = 1
-postprocessing = "nemo_default"
+postprocessing = "bypass"
+threshold = 0.5
+seed = 42
 license = "OpenMDW-1.1"
 
 [parameters.streaming]
 spkcache_len = 264
 fifo_len = 40
 chunk_len = 340
-chunk_left_context = 1
+chunk_left_context = 0
 chunk_right_context = 40
 spkcache_update_period = 300

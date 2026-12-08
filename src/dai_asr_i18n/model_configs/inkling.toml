@@ -1,0 +1,31 @@
+schema_version = 1
+key = "inkling"
+display_name = "Inkling"
+task = "asr"
+execution = "hosted_api"
+access = "open"
+provider = "Thinking Machines Lab"
+model_id = "thinkingmachines/inkling"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "id", "tl", "th", "bn", "mr", "te", "ta"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = false
+credentials = ["OPENROUTER_API_KEY"]
+
+[parameters]
+endpoint = "https://openrouter.ai/api/v1/chat/completions"
+prompt = "Transcribe this audio verbatim. The speech is in {language}. Output only the transcript, with no translation, summary or commentary."
+language_hint = true
+input_codec = "pcm_s16le"
+input_format = "wav"
+input_sample_rate_hz = 16000
+input_channels = 1
+temperature = 0
+max_tokens = 4096
+reasoning_effort = "none"
+provider_zdr = true
+max_input_s = 165.0
+window_target_factor = 0.98
+windowing = "audio_energy"

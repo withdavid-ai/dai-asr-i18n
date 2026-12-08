@@ -1,0 +1,24 @@
+# Mixed-audio DER reads the speaker-attributed words (200 ms merge), as the leaderboard scored this model.
+schema_version = 1
+key = "pyannote_precision3_parakeet"
+display_name = "pyannoteAI Precision-3 + Parakeet"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "pyannoteAI"
+model_id = "precision-3"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "fr", "de", "it", "pt", "ru"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["PYANNOTE_API_KEY"]
+
+[parameters]
+api_endpoint = "https://api.pyannote.ai/v1/diarize"
+input = "temporary-media"
+transcription = true
+transcription_model = "parakeet-tdt-0.6b-v3"
+language_hint = false
+oracle_speaker_count = false

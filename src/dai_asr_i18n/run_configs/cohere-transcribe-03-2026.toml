@@ -1,0 +1,26 @@
+# Executable inference run profile.
+# Whole recordings with the clip's language as decoder control tokens; vLLM splits long audio with
+# the checkpoint's own energy-based chunking and the chunks are joined in order.
+# The checkpoint is gated (auto-approved): accept its terms on Hugging Face and set HF_TOKEN to download it.
+schema_version = 1
+name = "cohere-transcribe-03-2026-vllm-v1"
+channels = ["ch1", "ch2"]
+sample_rate_hz = 16000
+
+[model]
+backend = "cohere-transcribe-vllm"
+model_id = "CohereLabs/cohere-transcribe-03-2026"
+revision = "d552dadc2922ba6f6c1f994f8db904d52dcaf942"
+device = "cuda:0"
+compute_type = "bfloat16"
+authenticated = true
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+max_batch_size = 8
+max_output_length = 512
+gpu_memory_utilization = 0.90
+temperature = 0.0
+seed = 0

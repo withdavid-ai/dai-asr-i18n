@@ -1,0 +1,22 @@
+schema_version = 1
+key = "reson8_rumble_2"
+display_name = "Reson8 Rumble-2"
+task = "asr_diarization"
+execution = "hosted_api"
+access = "proprietary"
+provider = "Reson8"
+model_id = "rumble-2"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "ar", "fr", "de", "hi", "it", "ja", "ko", "pt", "tr", "vi", "ru", "zh", "id", "tl", "th", "bn", "mr", "ta"]
+channels = ["ch1", "ch2", "mono"]
+transcribes = true
+diarizes = true
+credentials = ["RESON8_API_KEY"]
+
+[parameters]
+endpoint = "https://api.reson8.dev/v1/speech-to-text/prerecorded"
+input = "raw_body"
+diarize = true
+include_timestamps = true
+language_hint = true

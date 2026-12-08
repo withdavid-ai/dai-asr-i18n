@@ -12,6 +12,7 @@ from dai_asr_i18n.languages import PUBLIC_METRIC
 from dai_asr_i18n.normalization.parentheses import event_list
 from dai_asr_i18n.normalization.pipeline import step_manifest
 from dai_asr_i18n.normalization.profiles import DAI_ASR_I18N_NORMALIZERS, POLICY_ID, WHISPER_BASELINE_NORMALIZERS
+from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, V1_POLICY_ID, V1_RELEASE, canonical_version
 from dai_asr_i18n.policies import (
     DER_POLICY_VERSION,
     JER_POLICY_VERSION,
@@ -44,8 +45,24 @@ def _policy_implementation_sha256() -> str:
     return digest.hexdigest()
 
 
-def normalization_manifest(*, include_opencc_hashes: bool = True) -> dict[str, object]:
-    """Return runtime, dependency, normalization, and scoring provenance."""
+def _v1_normalization_fields(manifest: dict[str, object]) -> dict[str, object]:
+    """Replace the normalization fields with the v1 normalizer's (release 1.2.0); scoring fields stay as they are."""
+
+    for key in ("steps", "pair_steps", "base_normalizers", "resources", "pair_normalization"):
+        manifest.pop(key, None)
+    return manifest | {
+        "policy": V1_POLICY_ID,
+        "v1_release": V1_RELEASE,
+        "parentheses": "strip parenthesized content, including nested and Unicode variants",
+    }
+
+
+def normalization_manifest(
+    *, include_opencc_hashes: bool = True, version: str = DEFAULT_NORMALIZER_VERSION
+) -> dict[str, object]:
+    """Return runtime, dependency, normalization, and scoring provenance for one normalizer version."""
+
+    selected_version = canonical_version(version)
 
     packages = {
         name: importlib.metadata.version(name)
@@ -70,7 +87,8 @@ def normalization_manifest(*, include_opencc_hashes: bool = True) -> dict[str, o
             for path in sorted(data.rglob("*"))
             if path.is_file()
         }
-    return {
+    manifest: dict[str, object] = {
+        "normalizer_version": selected_version,
         "dai_asr_i18n": {
             "version": _package_version(),
             "policy_implementation_sha256": _policy_implementation_sha256(),
@@ -112,6 +130,7 @@ def normalization_manifest(*, include_opencc_hashes: bool = True) -> dict[str, o
         "cjk_spacing": "ja/zh: remove spaces only between Han/kana characters",
         "pair_normalization": "hypothesis only, into a spelling the reference writes; never adds an error",
     }
+    return _v1_normalization_fields(manifest) if selected_version == "v1" else manifest
 
 
 __all__ = ["normalization_manifest"]

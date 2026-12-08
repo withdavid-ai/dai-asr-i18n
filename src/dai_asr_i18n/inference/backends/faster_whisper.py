@@ -37,14 +37,17 @@ class FasterWhisperBackend(InferenceBackend):
                 raise ValueError(f"faster-whisper {option} must be true or false")
         if config.options.get("task") != "transcribe":
             raise ValueError("the benchmark faster-whisper task must be 'transcribe'")
+        # One temperature, or faster-whisper's fallback schedule: each next temperature re-decodes a segment
+        # whose compression ratio or log probability fails the library's thresholds.
         temperature = config.options.get("temperature")
-        if (
-            isinstance(temperature, bool)
-            or not isinstance(temperature, (int, float))
-            or not math.isfinite(temperature)
-            or temperature < 0
+        schedule = temperature if isinstance(temperature, list) else [temperature]
+        if not schedule or any(
+            isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0
+            for value in schedule
         ):
-            raise ValueError("faster-whisper temperature must be a finite non-negative number")
+            raise ValueError(
+                "faster-whisper temperature must be a finite non-negative number or a non-empty list of them"
+            )
         self.config = config
         self._model: Any | None = None
 

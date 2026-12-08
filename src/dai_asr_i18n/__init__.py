@@ -17,6 +17,7 @@ from dai_asr_i18n.audio import (
 )
 from dai_asr_i18n.evaluation import (
     GEMINI_TIMING_POLICY,
+    MIXED_AUDIO_TIMING_POLICY,
     BenchmarkReference,
     hypothesis_text_by_speaker,
     hypothesis_timeline,
@@ -92,6 +93,7 @@ from dai_asr_i18n.scoring import (
 
 __all__ = [
     "GEMINI_TIMING_POLICY",
+    "MIXED_AUDIO_TIMING_POLICY",
     "BenchmarkReference",
     "hypothesis_text_by_speaker",
     "hypothesis_timeline",

@@ -1,0 +1,34 @@
+schema_version = 1
+key = "nova_sonic_v2"
+display_name = "Nova 2 Sonic"
+task = "asr"
+execution = "hosted_api"
+access = "proprietary"
+provider = "Amazon"
+model_id = "amazon.nova-2-sonic-v1:0"
+reproducibility = "provider_managed"
+language_policy = "explicit"
+languages = ["en", "es", "fr", "de", "hi", "it", "pt"]
+channels = ["ch1", "ch2"]
+transcribes = true
+diarizes = false
+credentials = []
+
+[parameters]
+api = "bedrock-runtime InvokeModelWithBidirectionalStream"
+region = "us-west-2"
+system_prompt = ""
+language_hint = false
+max_tokens = 1024
+top_p = 0.9
+temperature = 0.0
+endpointing_sensitivity = "MEDIUM"
+input_codec = "pcm_s16le"
+input_sample_rate_hz = 16000
+input_channels = 1
+frame_samples = 512
+stream_speed = 1.0
+max_input_s = 400.0
+window_target_factor = 0.98
+windowing = "audio_energy"
+session_timeout_s = 470.0

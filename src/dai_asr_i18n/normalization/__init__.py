@@ -44,6 +44,13 @@ from dai_asr_i18n.normalization.profiles import (
 )
 from dai_asr_i18n.normalization.resolver import normalizer_for_key
 from dai_asr_i18n.normalization.tokens import tokenize
+from dai_asr_i18n.normalization.versions import (
+    DEFAULT_NORMALIZER_VERSION,
+    NORMALIZER_VERSIONS,
+    V1_POLICY_ID,
+    NormalizerVersion,
+    canonical_version,
+)
 
 __all__ = [
     "AnnotationRemover",
@@ -53,6 +60,10 @@ __all__ = [
     "CoreThenPunctuation",
     "LanguageNormalizer",
     "DAI_ASR_I18N_NORMALIZERS",
+    "DEFAULT_NORMALIZER_VERSION",
+    "NORMALIZER_VERSIONS",
+    "NormalizerVersion",
+    "V1_POLICY_ID",
     "MarkPreservingNormalizer",
     "DaiAsrI18nNormalizer",
     "NormalizationProfile",
@@ -77,6 +88,7 @@ __all__ = [
     "WhisperEnglishNormalizer",
     "base_normalizer",
     "canonical_profile",
+    "canonical_version",
     "normalization_manifest",
     "normalize",
     "normalize_pair",

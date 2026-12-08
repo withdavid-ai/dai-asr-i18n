@@ -1,0 +1,27 @@
+# Executable inference run profile.
+schema_version = 1
+name = "nemotron-3.5-transcribe-30b-a4b-plain-v1"
+channels = ["ch1", "ch2"]
+sample_rate_hz = 16000
+
+[model]
+backend = "nemotron35-transcribe-vllm"
+model_id = "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B"
+revision = "c17667641642c4265ff2b7037dd101b7d4567634"
+device = "cuda"
+compute_type = "bfloat16"
+authenticated = false
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+mode = "plain"
+max_new_tokens = 16384
+max_audio_s = 3600.0
+loop_guardrail = true
+score_partial_on_limit = true
+gpu_memory_utilization = 0.85
+max_num_seqs = 32
+weights_sha256 = "03142dde5176c1d4df21ee829642745a1d670ea4d79e1a4684c64d53195acff2"
+nemo_speech_commit = "e5d79d5a49cbec49d79440b0070aac0c32a8dbb8"

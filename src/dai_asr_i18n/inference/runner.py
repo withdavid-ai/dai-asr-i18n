@@ -21,16 +21,29 @@ from dai_asr_i18n.datasets import DatasetSelection, load_selection, verify_selec
 from dai_asr_i18n.datasets.models import AudioAsset, BenchmarkClip
 from dai_asr_i18n.datasets.validation import sha256_file
 from dai_asr_i18n.inference.backends import (
+    AssemblyAIBackend,
+    AwsTranscribeBackend,
+    AzureLlmSpeechBackend,
+    CohereTranscribeBackend,
     DeepgramBackend,
     ElevenLabsBackend,
     FasterWhisperBackend,
     GeminiTranscribeBackend,
+    GraniteSpeechBackend,
+    InklingOpenRouterBackend,
+    Mai25TranscribeBackend,
     MaiTranscribeBackend,
     MetaMuseBackend,
     MistralVoxtralBackend,
+    Nemotron35TranscribeBackend,
+    NemotronStreamingAsrBackend,
+    NovaSonicBackend,
     OpenAITranscriptionBackend,
+    ParakeetTdtBackend,
     PyannoteApiBackend,
     Qwen3AsrBackend,
+    Reson8Backend,
+    SovTranscribeBackend,
     XaiGrokBackend,
 )
 from dai_asr_i18n.inference.base import InferenceBackend
@@ -85,16 +98,29 @@ def _safe_error(error: Exception) -> str:
 
 def _backend_for(config: RunConfig) -> InferenceBackend:
     backends = {
+        "assemblyai": AssemblyAIBackend,
+        "aws-transcribe": AwsTranscribeBackend,
+        "azure-llm-speech": AzureLlmSpeechBackend,
+        "cohere-transcribe-vllm": CohereTranscribeBackend,
         "deepgram": DeepgramBackend,
         "elevenlabs": ElevenLabsBackend,
         "faster-whisper": FasterWhisperBackend,
         "gemini-transcribe": GeminiTranscribeBackend,
+        "granite-speech-vllm": GraniteSpeechBackend,
+        "inkling-openrouter": InklingOpenRouterBackend,
         "mai-transcribe": MaiTranscribeBackend,
+        "mai-transcribe-2.5": Mai25TranscribeBackend,
         "meta-muse": MetaMuseBackend,
         "mistral-voxtral": MistralVoxtralBackend,
+        "nemo-nemotron-asr": NemotronStreamingAsrBackend,
+        "nemo-parakeet-tdt": ParakeetTdtBackend,
+        "nemotron35-transcribe-vllm": Nemotron35TranscribeBackend,
+        "nova-sonic": NovaSonicBackend,
         "openai-transcription": OpenAITranscriptionBackend,
         "pyannote-api": PyannoteApiBackend,
         "qwen3-asr": Qwen3AsrBackend,
+        "reson8": Reson8Backend,
+        "sov-transcribe-vllm": SovTranscribeBackend,
         "xai-grok": XaiGrokBackend,
     }
     backend = backends.get(config.model.backend)
@@ -282,9 +308,17 @@ def _selected_tasks(
     )
 
 
+_LOCALE_HINT_MODELS = {("openai-transcription", "gpt-transcribe"), ("gemini-transcribe", "gemini-3.5-transcribe")}
+
+
 def _inference_language(clip: BenchmarkClip, config: RunConfig) -> str:
-    """Use an explicit dataset locale only for the GPT-Transcribe hint contract."""
-    if config.model.backend != "openai-transcription" or config.model.model_id != "gpt-transcribe":
+    """The dataset locale for the models whose leaderboard requests carried one (GPT-Transcribe, Gemini).
+
+    The leaderboard sent the locale hint (approved-locales-v1) where the clip had a benchmark locale: the ASR bench
+    v1 (redo) clips. The v2 clips had none, so their requests carried the bare language. A release row marked
+    ``version = "v2"`` therefore gets the bare language; any other clip with a locale gets the locale.
+    """
+    if (config.model.backend, config.model.model_id) not in _LOCALE_HINT_MODELS or clip.metadata.get("version") == "v2":
         return clip.language
     locales = [clip.metadata[key] for key in ("locale", "benchmark_locale") if clip.metadata.get(key)]
     normalized = []
@@ -561,7 +595,13 @@ def run_inference(
         except json.JSONDecodeError as error:
             raise ValueError(f"cannot resume {destination}: invalid {EFFECTIVE_CONFIG_FILENAME}") from error
         if existing_spec != run_spec:
-            raise ValueError("cannot resume into an output created for a different dataset selection or run config")
+            changed = sorted(
+                key for key in existing_spec.keys() | run_spec.keys() if existing_spec.get(key) != run_spec.get(key)
+            )
+            raise ValueError(
+                f"cannot resume {destination}: it was created with a different {', '.join(changed)} "
+                "(a new package version can change scores; use a new output directory)"
+            )
     else:
         destination.mkdir(parents=True, exist_ok=True)
         run_spec_path.write_text(
@@ -634,7 +674,9 @@ def run_inference(
                 report_progress(clip.clip_id, channel)
                 continue
             started = time.monotonic()
-            transcript = selected_backend.transcribe(audio_path, language=_inference_language(clip, config))
+            transcript = selected_backend.transcribe_channel(
+                audio_path, language=_inference_language(clip, config), channel=channel
+            )
             elapsed_s = time.monotonic() - started
             hypothesis_by_speaker = transcript.text_by_speaker()
             if not hypothesis_by_speaker and channel != "mono":
@@ -686,20 +728,33 @@ def run_inference(
             signature = (type(error).__name__, safe_error)
             consecutive_failures = consecutive_failures + 1 if signature == last_failure_signature else 1
             last_failure_signature = signature
-            _append_jsonl(
-                failures_path,
-                {
-                    "schema_version": 2,
-                    "sample_id": clip.clip_id,
-                    "task_id": task_id,
-                    "language": clip.language,
-                    "channel": channel,
-                    "run_config_sha256": config.digest(),
-                    "error_type": type(error).__name__,
-                    "error": safe_error,
-                    "recorded_at": _utc_now(),
-                },
-            )
+            failure = {
+                "schema_version": 2,
+                "scoring_run_id": scoring_run_id,
+                "sample_id": clip.clip_id,
+                "task_id": task_id,
+                "language": clip.language,
+                "channel": channel,
+                "run_config_sha256": config.digest(),
+                "dataset_source_id": dataset.source_id,
+                "model": config.model.model_id,
+                "error_type": type(error).__name__,
+                "error": safe_error,
+                "recorded_at": _utc_now(),
+            }
+            if task_id is not None:
+                from dai_asr_i18n.evaluation.connector import score_failed_task
+
+                try:
+                    failure["scores"] = score_failed_task(clip, channel, config.model)
+                except Exception as scoring_error:
+                    failure["scores"] = {
+                        "language": clip.language.split("-")[0],
+                        "condition": channel,
+                        "metrics": {},
+                        "unavailable": {"scoring": _safe_error(scoring_error)},
+                    }
+            _append_jsonl(failures_path, failure)
             if consecutive_failures >= SYSTEMATIC_FAILURE_THRESHOLD:
                 abort_reason = (
                     f"aborted after {consecutive_failures} consecutive identical failures: "
@@ -711,12 +766,11 @@ def run_inference(
 
     from dai_asr_i18n.evaluation.connector import write_run_scores
 
-    run_records = (
-        [json.loads(line) for line in hypotheses_path.read_text().splitlines() if line.strip()]
-        if hypotheses_path.exists()
-        else []
+    run_records, failure_records = (
+        [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+        for path in (hypotheses_path, failures_path)
     )
-    write_run_scores(run_records, destination)
+    write_run_scores(run_records, destination, failure_records)
     finished_at = _utc_now()
     successful_total = skipped + completed
     failure_attempts_total = _jsonl_row_count(failures_path)

@@ -120,6 +120,29 @@ class ReferenceSegment:
 
 
 @dataclass(frozen=True)
+class TranscriptSegment:
+    """One segment of a clip's scored transcript: the channel speaking and the text, without timings."""
+
+    channel: str
+    text: str
+
+    @classmethod
+    def from_dict(cls, value: object, field_name: str, channels: set[str]) -> TranscriptSegment:
+        if not isinstance(value, dict):
+            raise ValueError(f"{field_name} must be an object")
+        speaker = value.get("speaker")
+        if isinstance(speaker, bool) or speaker not in {1, 2} or f"ch{speaker}" not in channels:
+            raise ValueError(f"{field_name}.speaker must be a source audio channel number")
+        text = value.get("text")
+        if not isinstance(text, str):
+            raise ValueError(f"{field_name}.text must be a string")
+        return cls(channel=f"ch{speaker}", text=text)
+
+    def to_dict(self) -> dict[str, object]:
+        return {"speaker": int(self.channel[2:]), "text": self.text}
+
+
+@dataclass(frozen=True)
 class AlignedWord:
     """One word with clip-relative timing from the released dataset."""
 
@@ -194,6 +217,7 @@ class BenchmarkClip:
     audio: dict[str, AudioAsset]
     references: dict[str, tuple[ReferenceSegment, ...]]
     word_alignments: dict[str, tuple[WordAlignmentSegment, ...]] = field(default_factory=dict)
+    transcript: tuple[TranscriptSegment, ...] = ()
     mono_mix_sha256: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -211,6 +235,7 @@ class BenchmarkClip:
             "audio",
             "references",
             "word_alignments",
+            "transcript",
             "mono_mix_sha256",
             "metadata",
         }
@@ -287,6 +312,14 @@ class BenchmarkClip:
                 if segment.end_s > duration_s + _TIMING_TOLERANCE_S:
                     raise ValueError(f"{where}.word_alignments.{channel}[{index}] exceeds clip duration")
 
+        transcript_value = value.get("transcript", [])
+        if not isinstance(transcript_value, list):
+            raise ValueError(f"{where}.transcript must be an array")
+        transcript = tuple(
+            TranscriptSegment.from_dict(segment, f"{where}.transcript[{index}]", set(audio))
+            for index, segment in enumerate(transcript_value)
+        )
+
         metadata = value.get("metadata", {})
         if not isinstance(metadata, dict):
             raise ValueError(f"{where}.metadata must be an object")
@@ -305,6 +338,7 @@ class BenchmarkClip:
             audio=audio,
             references=references,
             word_alignments=word_alignments,
+            transcript=transcript,
             mono_mix_sha256=mono_mix_sha256,
             metadata=metadata,
         )
@@ -329,11 +363,21 @@ class BenchmarkClip:
                 channel: [segment.to_dict() for segment in segments]
                 for channel, segments in sorted(self.word_alignments.items())
             }
+        if self.transcript:
+            value["transcript"] = [segment.to_dict() for segment in self.transcript]
         if self.mono_mix_sha256 is not None:
             value["mono_mix_sha256"] = self.mono_mix_sha256
         return value
 
     def reference_text(self, channel: str) -> str:
+        if self.transcript:
+            if channel != "mono" and channel not in self.audio:
+                raise ValueError(f"clip {self.clip_id!r} has no reference for channel {channel!r}")
+            return " ".join(
+                segment.text.strip()
+                for segment in self.transcript
+                if segment.text.strip() and (channel == "mono" or segment.channel == channel)
+            )
         if self.references:
             if channel in self.references:
                 return " ".join(segment.text.strip() for segment in self.references[channel] if segment.text.strip())

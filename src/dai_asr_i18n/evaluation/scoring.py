@@ -4,10 +4,38 @@ from collections.abc import Mapping
 from dataclasses import asdict
 
 from dai_asr_i18n.evaluation.hypotheses import hypothesis_text_by_speaker, hypothesis_timeline, validate_hypothesis_blob
+from dai_asr_i18n.evaluation.model_text import clean_model_segments
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.scoring import score_pair, score_speakers
 from dai_asr_i18n.scoring.diarization import der, jer, speaker_count
-from dai_asr_i18n.scoring.models import EditCounts
+from dai_asr_i18n.scoring.empty_reference import sample_metric
+from dai_asr_i18n.scoring.models import EditCounts, capped_error_rate, capped_errors
+
+TEXT_METRICS = frozenset({"wer", "cer", "ser", "cpwer", "cpcer", "cpser"})
+
+
+def _cap_text_metrics(result: dict, channel_capped: Mapping[str, int] | None = None) -> dict:
+    """Cap each track's text error at its reference length (100%), as the leaderboard does.
+
+    A track is one model response. A dual sample holds two, so ``channel_capped`` gives its errors with each
+    physical channel capped at its own reference length before the two are summed.
+
+    A row with an empty reference that already carries the empty-reference rate (``expected_reference_units``,
+    from ``sample_metric``) keeps that rate, capped at 100%, instead of the 100% an empty reference would get.
+    """
+    for name, value in result["metrics"].items():
+        if name in TEXT_METRICS:
+            counts = EditCounts(value["substitutions"], value["deletions"], value["insertions"], value["hits"])
+            value["numerator_uncapped"] = value["numerator"]
+            value["numerator"] = (channel_capped or {}).get(name, capped_errors(counts))
+            if "expected_reference_units" in value:
+                value["value"] = min(value["value"], 1.0)
+            elif counts.denominator:
+                # Insertions on an empty-reference channel are not capped, so a dual rate is capped here.
+                value["value"] = min(value["numerator"] / counts.denominator, 1.0)
+            else:
+                value["value"] = capped_error_rate(counts)
+    return result
 
 
 def score_sample(
@@ -22,7 +50,7 @@ def score_sample(
     """Return per-clip primitives, with timing failures separate from lexical scores.
 
     For dual, hypothesis is {ch1: prediction, ch2: prediction}; each physical
-    channel is scored independently. For mono it is one prediction. Empty
+    channel is scored and capped independently. For mono it is one prediction. Empty
     successful output is {}, not a failed request. Missing requests must be
     recorded separately; they must not be silently converted to empty output.
     """
@@ -36,7 +64,7 @@ def score_sample(
         raise ValueError("dual scoring requires both ch1 and ch2 artifacts")
     for blob in hypothesis.values() if condition == "dual" else (hypothesis,):
         validate_hypothesis_blob(blob)
-    metrics, unavailable = {}, {}
+    metrics, unavailable, channel_capped = {}, {}, {}
     lang = reference.language
     units = ["cer"] + (["ser"] if lang == "vi" else ["wer"] if lang not in {"zh", "ja", "th"} else [])
 
@@ -47,29 +75,48 @@ def score_sample(
             "denominator": counts.denominator,
             "value": counts.error_rate,
         }
+        if key in units:
+            # Both reference speakers are scored, over the clip's length.
+            metrics[key] = sample_metric(
+                metrics[key],
+                lang,
+                key,
+                reference.evaluation_duration_s,
+                speaker_channels=len(reference.text_by_speaker),
+            )
 
     if transcribes:
+        # Text metrics read each segment after the leaderboard's score-changing cleaning steps; timing reads the input.
+        text_hypothesis = (
+            {ch: clean_model_segments(blob, lang) for ch, blob in hypothesis.items()}
+            if condition == "dual"
+            else clean_model_segments(hypothesis, lang)
+        )
         if condition == "dual":
             texts = {
                 ch[2:]: " ".join(s.get("text") or "" for s in (blob.get("verbatim") or {}).get("segments", []))
-                for ch, blob in hypothesis.items()
+                for ch, blob in text_hypothesis.items()
             }
             for unit in units:
-                counts = EditCounts()
+                counts, channel_capped[unit] = EditCounts(), 0
                 for speaker in ("1", "2"):
-                    counts += score_pair(
+                    channel = score_pair(
                         reference.text_by_speaker[speaker], texts[speaker], language=lang, metric=unit
                     ).counts
+                    counts += channel
+                    channel_capped[unit] += capped_errors(channel)
                 add_counts(unit, counts)
         else:
-            texts = hypothesis_text_by_speaker(hypothesis)
+            texts = hypothesis_text_by_speaker(text_hypothesis)
             for unit in units:
                 if diarizes:
                     counts = score_speakers(reference.text_by_speaker, texts, language=lang, metric=unit).counts
                 else:
                     counts = score_pair(
                         reference.mixed_text,
-                        " ".join(s.get("text") or "" for s in (hypothesis.get("verbatim") or {}).get("segments", [])),
+                        " ".join(
+                            s.get("text") or "" for s in (text_hypothesis.get("verbatim") or {}).get("segments", [])
+                        ),
                         language=lang,
                         metric=unit,
                     ).counts
@@ -83,7 +130,7 @@ def score_sample(
 
     if condition == "mono" and diarizes:
         try:
-            timeline = hypothesis_timeline(hypothesis, provider=provider)
+            timeline = hypothesis_timeline(hypothesis, provider=provider, missing_invalid=True)
         except (ValueError, TypeError) as error:
             unavailable["diarization"] = str(error)
         else:
@@ -112,4 +159,7 @@ def score_sample(
             count = speaker_count(reference.speaker_count_timeline, timeline, **kwargs)
             for key, value in (("sca", count.accuracy), ("spk_count_mae", count.absolute_error)):
                 metrics[key] = {"numerator": value, "denominator": 1, "value": value}
-    return {"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable}
+    # Text errors are capped at the reference length (100%) per track, as in `run` and on the leaderboard.
+    return _cap_text_metrics(
+        {"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable}, channel_capped
+    )

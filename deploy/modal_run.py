@@ -46,22 +46,32 @@ def _package_version() -> str:
     return str(tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"])
 
 
-SOURCE_ENV = {
-    "DAI_ASR_I18N_PACKAGE_VERSION": _package_version(),
-    "DAI_ASR_I18N_SOURCE_SHA256": _source_sha256(),
-}
+# The repository is only on the machine that launches the run; containers read the values the image sets.
+SOURCE_ENV = (
+    {"DAI_ASR_I18N_PACKAGE_VERSION": _package_version(), "DAI_ASR_I18N_SOURCE_SHA256": _source_sha256()}
+    if modal.is_local()
+    else {key: os.environ.get(key, "") for key in ("DAI_ASR_I18N_PACKAGE_VERSION", "DAI_ASR_I18N_SOURCE_SHA256")}
+)
 HOSTED_BACKENDS = frozenset(
     {
+        "assemblyai",
+        "aws-transcribe",
+        "azure-llm-speech",
         "deepgram",
         "elevenlabs",
         "gemini-transcribe",
+        "inkling-openrouter",
         "mai-transcribe",
-        "meta-muse",
+        "mai-transcribe-2.5",
         "mistral-voxtral",
+        "nova-sonic",
         "openai-transcription",
+        "reson8",
         "xai-grok",
     }
 )
+# Hosted backends that also serve diarization-only configs; only their transcribing configs run here.
+HOSTED_TRANSCRIPTION_BACKENDS = frozenset({"pyannote-api"})
 
 app = modal.App(APP_NAME)
 secrets = [modal.Secret.from_name(name) for name in SECRET_NAMES]
@@ -70,11 +80,10 @@ volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 base_dependencies = (
     modal.Image.debian_slim(python_version="3.13")
     .apt_install("ffmpeg", "libsndfile1")
-    .uv_sync(extras=["audio", "hosted", "speaker"], frozen=True)
+    .uv_sync(extras=["audio", "aws", "hosted", "speaker"], frozen=True)
     .env(
         {
             "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
-            "DAI_ASR_I18N_MODAL_QWEN": "0",
             **SOURCE_ENV,
         }
     )
@@ -87,49 +96,254 @@ whisper_image = base_dependencies.uv_pip_install(
     "tokenizers==0.23.2",
 ).add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
 
-QWEN_MODEL_ID = "Qwen/Qwen3-ASR-1.7B"
-QWEN_MODEL_REVISION = "7278e1e70fe206f11671096ffdd38061171dd6e5"
-QWEN_MODEL_PATH = "/models/qwen3-asr-1.7b"
+
+# Open-weight GPU stacks. Each builds a large image, so a deploy builds at most one:
+#   DAI_ASR_I18N_MODAL_STACK=<stack> modal run deploy/modal_run.py --config <profile> ...
+# Pins (checkpoint revisions, runtimes, GPU types) are the ones the published leaderboard runs used.
+STACK = os.environ.get("DAI_ASR_I18N_MODAL_STACK", "")
+# The package's own pure-Python dependencies; each stack pins numpy, soundfile and huggingface_hub itself.
+PACKAGE_DEPS = (
+    "indic-nlp-library==0.92",
+    "jiwer==4.0.0",
+    "more-itertools==11.1.0",
+    "opencc==1.4.2",
+    "pyarrow>=18,<24",
+    "pythainlp==5.3.4",
+    "rapidfuzz==3.14.6",
+    "regex==2026.6.28",
+    "tqdm==4.70.1",
+    "whisper-normalizer==0.1.12",
+)
+VLLM_023 = (
+    "vllm==0.23.0",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "transformers==5.19.0",
+    "huggingface_hub==1.31.0",
+    "soundfile==0.13.1",
+    "scipy==1.18.0",
+    "numpy==2.3.5",
+    "librosa==0.11.0",
+)
+PARAKEET = ("nvidia/parakeet-tdt-0.6b-v3", "541d1f99c6b0c3cd0b11a95167540bb8edefd82b")
+NEMOTRON_ASR = ("nvidia/nemotron-3.5-asr-streaming-0.6b", "ea30d66debe3740a08b573244286791d423d6b3e")
+NEMOTRON35 = ("nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B", "c17667641642c4265ff2b7037dd101b7d4567634")
+NEMOTRON35_SPEECH_COMMIT = "e5d79d5a49cbec49d79440b0070aac0c32a8dbb8"
+COHERE = ("CohereLabs/cohere-transcribe-03-2026", "d552dadc2922ba6f6c1f994f8db904d52dcaf942")
+GRANITE = ("ibm-granite/granite-speech-5.0-2b", "981601698173ac1a71fe6838b127d8e54f8cf682")
+SOV = ("salesforce-sovereign-intelligence/SOV-Transcribe-1", "505d8fae243924c0d8acdc622f7f0abab344eba3")
+NEMO_VENV = "/opt/nemo-speech/.venv"
+# Qwen3-ASR: the leaderboard's runtime qwen-vllm-whole-v1 (src/dai_asr_i18n/inference/backends/_qwen_runtime.py).
+QWEN = ("Qwen/Qwen3-ASR-1.7B", "7278e1e70fe206f11671096ffdd38061171dd6e5")
+QWEN_IMAGE = "qwenllm/qwen3-asr@sha256:fb75b775f089e06e5a1aaebffd421e37505cc630d50c86d889d95ffa45a7e16a"
+# Meta Muse speaker stitching (wespeaker-window-v1): the WeSpeaker checkpoint (filename, sha256) and the embedding
+# runtime of the leaderboard runs' worker (internal modal/muse_speaker_embeddings.py), on the same CUDA base and GPU.
+MUSE_SPEAKER_MODEL = (
+    "voxblink2_samresnet100_ft.onnx",
+    "c745571610ae105494a122e0597e5806e3f2e5de5a77e9ba91c915572e41861a",
+)
+MUSE_SPEAKER_INDEX = "https://modelscope.cn/api/v1/datasets/wenet/wespeaker_pretrained_models/oss/tree"
+MUSE_STITCH_RUNTIME = ("torch==2.8.0", "torchaudio==2.8.0", "onnxruntime-gpu==1.22.0", "numpy==2.2.6", "scipy==1.16.1")
+# stack -> (backend, GPU, memory MiB)
+GPU_STACKS = {
+    "parakeet": ("nemo-parakeet-tdt", "A100-80GB", 32768),
+    "nemotron-asr": ("nemo-nemotron-asr", "A100", 32768),
+    "nemotron35-transcribe": ("nemotron35-transcribe-vllm", "H100", 131072),
+    "cohere": ("cohere-transcribe-vllm", "L4", 32768),
+    "granite": ("granite-speech-vllm", "L4", 32768),
+    "sov": ("sov-transcribe-vllm", "H100!", 65536),
+    "qwen": ("qwen3-asr", "A100-80GB", 49152),
+    "muse-stitch": ("meta-muse", "L4", 16384),
+}
+if STACK and STACK not in GPU_STACKS:
+    raise ValueError(f"DAI_ASR_I18N_MODAL_STACK must be one of {', '.join(sorted(GPU_STACKS))}")
 
 
-def _download_qwen_model() -> None:
+def _download_file(model: tuple[str, str], filename: str, target: str) -> None:
+    import shutil
+
+    from huggingface_hub import hf_hub_download
+
+    Path(target).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(hf_hub_download(model[0], filename, revision=model[1]), target)
+
+
+def _download_snapshot(model: tuple[str, str], target: str, patterns: list[str] | None = None) -> None:
     from huggingface_hub import snapshot_download
 
-    snapshot_download(QWEN_MODEL_ID, revision=QWEN_MODEL_REVISION, local_dir=QWEN_MODEL_PATH)
+    snapshot_download(model[0], revision=model[1], local_dir=target, allow_patterns=patterns)
 
 
-ENABLE_QWEN = os.environ.get("DAI_ASR_I18N_MODAL_QWEN") == "1"
-if ENABLE_QWEN:
-    qwen_image = (
+def _download_muse_speaker_model(target: str) -> None:
+    """The official WeSpeaker ONNX file, kept only when its bytes match the pinned checksum."""
+
+    import hashlib
+    import shutil
+    from urllib.request import urlopen
+
+    filename, sha256 = MUSE_SPEAKER_MODEL
+    path = Path(target)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with urlopen(MUSE_SPEAKER_INDEX, timeout=60) as response:
+        listing = json.load(response)
+    entry = next(item for item in listing["Data"] if item["Key"] == filename)
+    temporary = path.with_suffix(".download")
+    with urlopen(entry["Url"], timeout=300) as response, temporary.open("wb") as output:
+        shutil.copyfileobj(response, output)
+    if hashlib.sha256(temporary.read_bytes()).hexdigest() != sha256:
+        temporary.unlink()
+        raise ValueError("Official download differs from the frozen WeSpeaker checkpoint")
+    temporary.replace(path)
+
+
+def _nemo_image(*packages: str) -> modal.Image:
+    return (
         modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
-        .apt_install("build-essential", "ffmpeg", "libsndfile1", "sox")
-        .pip_install(
-            "torch",
-            "qwen-asr==0.0.6",
-            "huggingface-hub==0.36.0",
-            "indic-nlp-library==0.92",
-            "jiwer==4.0.0",
-            "librosa==0.11.0",
-            "more-itertools==11.1.0",
-            "numpy==2.4.6",
-            "opencc==1.4.2",
-            "rapidfuzz==3.14.6",
-            "regex==2026.6.28",
-            "soundfile==0.14.0",
-            "soxr==1.1.0",
-            "whisper-normalizer==0.1.12",
-        )
-        .run_function(_download_qwen_model)
-        .env(
-            {
-                "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
-                "DAI_ASR_I18N_MODAL_QWEN": "1",
-                "DAI_ASR_I18N_QWEN_MODEL_PATH": QWEN_MODEL_PATH,
-                **SOURCE_ENV,
-            }
-        )
-        .add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
+        .apt_install("ffmpeg", "libsndfile1", "sox", "build-essential", "g++", "cmake", "pkg-config")
+        .env({"CC": "gcc", "CXX": "g++", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
+        .pip_install(*packages, "soundfile==0.14.0", "huggingface-hub==0.36.0")
+        # A second layer: NeMo declares jiwer<4 for its training metrics, and scoring needs the package's jiwer 4.
+        .pip_install(*PACKAGE_DEPS)
     )
+
+
+def _vllm_image(cuda: str, *packages: str) -> modal.Image:
+    return (
+        modal.Image.from_registry(f"nvidia/cuda:{cuda}-devel-ubuntu22.04", add_python="3.12")
+        .apt_install("ffmpeg", "libsndfile1")
+        .uv_pip_install(*packages, *PACKAGE_DEPS)
+        .env({"TOKENIZERS_PARALLELISM": "false", "VLLM_ENABLE_V1_MULTIPROCESSING": "0"})
+    )
+
+
+def _stack_image(stack: str) -> tuple[modal.Image, dict[str, str]]:
+    """The image for one stack and the environment that points its backend at the baked-in weights."""
+
+    if stack == "parakeet":
+        path = "/models/parakeet-tdt-0.6b-v3.nemo"
+        image = _nemo_image(
+            "nemo_toolkit[asr]==2.5.3", "torch==2.8.0", "torchaudio==2.8.0", "transformers==4.53.3", "numpy==1.26.4"
+        ).run_function(
+            _download_file, kwargs={"model": PARAKEET, "filename": "parakeet-tdt-0.6b-v3.nemo", "target": path}
+        )
+        return image, {"DAI_ASR_I18N_PARAKEET_CHECKPOINT": path}
+    if stack == "nemotron-asr":
+        path = "/models/nemotron-3.5-asr.nemo"
+        image = _nemo_image("nemo_toolkit[asr]==3.0.0").run_function(
+            _download_file,
+            kwargs={"model": NEMOTRON_ASR, "filename": "nemotron-3.5-asr-streaming-0.6b.nemo", "target": path},
+        )
+        return image, {"DAI_ASR_I18N_NEMOTRON_ASR_CHECKPOINT": path}
+    if stack == "nemotron35-transcribe":
+        path = "/models/nemotron35-transcribe"
+        image = (
+            modal.Image.from_registry("nvidia/cuda:12.9.1-cudnn-devel-ubuntu24.04", add_python="3.13")
+            .apt_install("git", "ffmpeg", "libsndfile1", "build-essential", "ninja-build")
+            .pip_install("uv==0.9.7", "soundfile==0.14.0", "huggingface-hub==0.36.0", *PACKAGE_DEPS)
+            .env({"UV_PYTHON_PREFERENCE": "only-managed"})
+            .run_commands(
+                "uv python install 3.13.9",
+                "git clone https://github.com/NVIDIA-NeMo/Speech.git /opt/nemo-speech",
+                f"cd /opt/nemo-speech && git checkout {NEMOTRON35_SPEECH_COMMIT}",
+                "cd /opt/nemo-speech && uv venv --python 3.13.9 .venv",
+                f"cd /opt/nemo-speech && UV_PROJECT_ENVIRONMENT={NEMO_VENV} "
+                "uv sync --extra asr --extra vllm --locked --no-install-project",
+                f"cd /opt/nemo-speech && uv pip install --python {NEMO_VENV}/bin/python --no-deps -e .",
+                f"uv pip install --python {NEMO_VENV}/bin/python --no-deps av==19.0.2 opencv-python-headless==5.0.0.93",
+            )
+            # NeMo's CTC aligner (speaker mode's word timestamps) needs pythainlp for Thai but does not declare it.
+            .run_commands(f"uv pip install --python {NEMO_VENV}/bin/python pythainlp==5.3.4")
+            .run_function(_download_snapshot, kwargs={"model": NEMOTRON35, "target": path}, timeout=7200)
+        )
+        return image, {
+            "DAI_ASR_I18N_NEMOTRON35_VLLM": f"{NEMO_VENV}/bin/vllm",
+            "DAI_ASR_I18N_NEMOTRON35_MODEL_PATH": path,
+        }
+    if stack == "cohere":
+        path = "/models/cohere-transcribe-03-2026"
+        # The checkpoint is gated (terms auto-accepted on the Hub): the download needs HF_TOKEN in a Modal secret.
+        image = _vllm_image("12.8.1", *VLLM_023, "sentencepiece==0.2.1").run_function(
+            _download_snapshot,
+            kwargs={
+                "model": COHERE,
+                "target": path,
+                "patterns": ["*.json", "*.py", "*.model", "*.txt", "*.safetensors"],
+            },
+            secrets=secrets,
+        )
+        return image, {"DAI_ASR_I18N_COHERE_MODEL_PATH": path}
+    if stack == "granite":
+        path = "/models/granite-speech-5.0-2b"
+        # model.safetensors only: out_llm.safetensors is a separate CTC head that vLLM would try to load.
+        image = _vllm_image("12.8.1", *VLLM_023).run_function(
+            _download_snapshot,
+            kwargs={"model": GRANITE, "target": path, "patterns": ["*.json", "*.jinja", "*.txt", "model.safetensors"]},
+        )
+        return image, {"DAI_ASR_I18N_GRANITE_MODEL_PATH": path}
+    if stack == "muse-stitch":
+        # Muse itself is a hosted API; the GPU serves the speaker-embedding model that links mono windows.
+        path = f"/models/{MUSE_SPEAKER_MODEL[0]}"
+        image = (
+            modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
+            .apt_install("ffmpeg", "libsndfile1")
+            .pip_install(
+                *MUSE_STITCH_RUNTIME,
+                "soundfile==0.14.0",
+                "soxr==1.1.0",
+                "librosa==0.11.0",
+                "httpx==0.28.1",
+                "huggingface-hub==1.33.0",
+                *PACKAGE_DEPS,
+            )
+            .run_function(_download_muse_speaker_model, kwargs={"target": path})
+        )
+        return image, {"DAI_ASR_I18N_MUSE_SPEAKER_MODEL": path}
+    if stack == "qwen":
+        path = "/models/qwen3-asr-1.7b"
+        image = (
+            # The author's vLLM image, as the leaderboard ran it. The package's own dependencies go in constrained to
+            # the image's versions, so torch, vLLM, qwen-asr and transformers stay as pinned (the backend checks).
+            modal.Image.from_registry(QWEN_IMAGE)
+            .run_commands(
+                "python -m pip list --format=freeze > /tmp/qwen-runtime-constraints.txt",
+                "python -m pip install -c /tmp/qwen-runtime-constraints.txt "
+                + " ".join(f"'{package}'" for package in PACKAGE_DEPS),
+            )
+            .run_function(_download_snapshot, kwargs={"model": QWEN, "target": path})
+        )
+        # PYTHONPATH: vLLM's worker imports the runtime checks (QwenWorkerExtension) from the package.
+        return image, {"DAI_ASR_I18N_QWEN_MODEL_PATH": path, "PYTHONPATH": "/root"}
+    path = "/models/sov-transcribe-1"
+    image = _vllm_image(
+        "13.0.3",
+        "vllm==0.32.0",
+        "torch==2.13.0",
+        "transformers==5.19.0",
+        "huggingface_hub==1.31.0",
+        "librosa==0.11.0",
+        "soundfile==0.13.1",
+        "numpy==2.3.5",
+    ).run_commands(
+        # One pattern per --include.
+        f"hf download {SOV[0]} --revision {SOV[1]} --local-dir {path} "
+        "--include '*.json' --include '*.jinja' --include '*.safetensors' --include 'vllm_plugin/*'",
+        f"test $(ls {path}/*.safetensors | wc -l) -eq 16",
+        f"python -m pip install --no-deps {path}/vllm_plugin",
+    )
+    return image, {"DAI_ASR_I18N_SOV_MODEL_PATH": path}
+
+
+if STACK:
+    _image, _stack_env = _stack_image(STACK)
+    stack_image = _image.env(
+        {
+            "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
+            # Containers import this module again; without the stack, run_stack_shard would not exist there.
+            "DAI_ASR_I18N_MODAL_STACK": STACK,
+            **_stack_env,
+            **SOURCE_ENV,
+        }
+    ).add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
 
 
 def _safe_name(value: str, field: str) -> str:
@@ -266,17 +480,19 @@ def run_gpu_shard(
     return _run_shard(dataset_root, config_name, run_name, languages, sample_ids, shard_index, shard_count)
 
 
-if ENABLE_QWEN:
+if STACK:
+    _stack_backend, _stack_gpu, _stack_memory = GPU_STACKS[STACK]
 
     @app.function(
-        image=qwen_image,
-        gpu="A10G",
+        image=stack_image,
+        gpu=_stack_gpu,
+        memory=_stack_memory,
         secrets=secrets,
         volumes={MOUNT: volume},
         timeout=24 * 60 * 60,
         max_containers=32,
     )
-    def run_qwen_shard(
+    def run_stack_shard(
         dataset_root: str,
         config_name: str,
         run_name: str,
@@ -340,13 +556,14 @@ def main(
         print(json.dumps({"dataset_root": dataset_root, "prepared_all": prepare_all}, indent=2))
         return
     backend = selected_config.model.backend
-    if backend == "qwen3-asr":
-        if not ENABLE_QWEN:
-            raise ValueError("Qwen runs require DAI_ASR_I18N_MODAL_QWEN=1")
-        function = run_qwen_shard
-    elif backend == "faster-whisper":
+    if backend == "faster-whisper":
         function = run_gpu_shard
-    elif backend in HOSTED_BACKENDS:
+    elif backend in {stack_backend for stack_backend, _gpu, _memory in GPU_STACKS.values()}:
+        stack = next(name for name, (stack_backend, _gpu, _memory) in GPU_STACKS.items() if stack_backend == backend)
+        if STACK != stack:
+            raise ValueError(f"{backend} runs require DAI_ASR_I18N_MODAL_STACK={stack}")
+        function = run_stack_shard
+    elif backend in HOSTED_BACKENDS or (backend in HOSTED_TRANSCRIPTION_BACKENDS and selected_config.model.transcribes):
         function = run_hosted_shard
     else:
         raise ValueError(

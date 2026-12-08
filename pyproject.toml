@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dai-asr-i18n"
-version = "2.1.0"
+version = "2.2.0"
 description = "Reproducible multilingual automatic speech recognition benchmarking"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,6 +42,14 @@ dependencies = [
 audio = [
   "librosa==0.11.0",
   "numpy==2.4.6",
+  "soxr==1.1.0",
+]
+aws = [
+  "aws-sdk-bedrock-runtime[awscrt]==0.12.0; python_version >= '3.12'",
+  "boto3==1.43.29",
+  "numpy==2.4.6",
+  "smithy-aws-core==0.12.0; python_version >= '3.12'",
+  "smithy-http[awscrt]==0.6.0; python_version >= '3.12'",
   "soxr==1.1.0",
 ]
 hosted = [

@@ -1,0 +1,30 @@
+# Executable inference run profile.
+# The model card's language-hint prompt naming the clip's language; greedy, thinking disabled,
+# one request at a time. Whole recordings up to the card's tested 1800 s; any finish other than
+# `stop` fails the clip. Requires the card's vLLM plugin from the same checkpoint revision.
+schema_version = 1
+name = "sov-transcribe-1-vllm-v1"
+channels = ["ch1", "ch2", "mono"]
+sample_rate_hz = 16000
+
+[model]
+backend = "sov-transcribe-vllm"
+model_id = "salesforce-sovereign-intelligence/SOV-Transcribe-1"
+revision = "505d8fae243924c0d8acdc622f7f0abab344eba3"
+device = "cuda:0"
+compute_type = "bfloat16"
+environment = []
+transcribes = true
+diarizes = false
+
+[model.options]
+max_model_len = 32768
+max_output_length = 8192
+max_input_s = 1800.0
+window_target_factor = 0.98
+gpu_memory_utilization = 0.90
+temperature = 0.0
+top_p = 1.0
+top_k = 0
+repetition_penalty = 1.0
+seed = 0

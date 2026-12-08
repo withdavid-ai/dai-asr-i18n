@@ -1,5 +1,5 @@
 schema_version = 1
-catalog_version = "dai-asr-i18n-model-configs-v2"
+catalog_version = "dai-asr-i18n-model-configs-v3"
 model_keys = [
   "mai_transcribe",
   "gemini_transcribe",
@@ -8,6 +8,7 @@ model_keys = [
   "openai_diarize",
   "openai_transcribe",
   "voxtral_transcribe",
+  "scribe_v2",
   "voxtral_small",
   "whisper",
   "qwen_asr",
@@ -16,5 +17,21 @@ model_keys = [
   "nemotron3_diarize",
   "sortformer4v21_diarize",
   "pyannote_diarize",
+  "pyannote_precision3_diarize",
+  "pyannote_precision3_parakeet",
   "diarizen",
+  "assemblyai_stt37",
+  "azure_llm_speech_prompt",
+  "cohere_transcribe",
+  "scribe_v3",
+  "granite_speech_5_2b",
+  "nemotron35_transcribe",
+  "nova_sonic_v2",
+  "reson8_rumble_2",
+  "sov_transcribe_1",
+  "voxtral_mini_v3_transcribe",
+  "voxtral_small_transcribe",
+  "inkling",
+  "aws_transcribe",
+  "mai_transcribe_25",
 ]

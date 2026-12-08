@@ -4,6 +4,10 @@
 (:class:`~dai_asr_i18n.normalization.pipeline.DaiAsrI18nNormalizer`), with pair steps that read a hypothesis
 against its reference. ``whisper_baseline`` is stock Whisper normalization
 for comparison: English for English, Basic for every other language.
+
+Every function here takes ``version``: ``"v2"`` (default) is this release's normalizer, ``"v1"`` is the original
+DAI-ASR-I18N benchmark's normalizer (releases 1.x), which is :func:`base_normalizer`
+(see :mod:`dai_asr_i18n.normalization.versions`).
 """
 
 from __future__ import annotations
@@ -25,6 +29,12 @@ from dai_asr_i18n.normalization.pipeline import (
     dai_asr_i18n_normalizer,
 )
 from dai_asr_i18n.normalization.resolver import normalizer_for_key
+from dai_asr_i18n.normalization.versions import (
+    DEFAULT_NORMALIZER_VERSION,
+    V1_POLICY_ID,
+    NormalizerVersion,
+    canonical_version,
+)
 from dai_asr_i18n.policies import NORMALIZATION_POLICY_ID
 
 NormalizationProfile = Literal["dai_asr_i18n", "whisper_baseline"]
@@ -45,6 +55,7 @@ class NormalizationResult:
     profile: NormalizationProfile
     normalizer: str
     policy: str
+    version: NormalizerVersion = DEFAULT_NORMALIZER_VERSION
 
     def to_dict(self) -> dict[str, str | None]:
         return asdict(self)
@@ -61,6 +72,7 @@ class PairNormalizationResult:
     normalizer: str
     policy: str
     rewrites: tuple[Rewrite, ...] = field(default=())
+    version: NormalizerVersion = DEFAULT_NORMALIZER_VERSION
 
     def to_dict(self) -> dict[str, object]:
         value = asdict(self)
@@ -108,42 +120,70 @@ class LanguageNormalizer(TextNormalizer):
         return result
 
 
-@cache
-def base_normalizer(language: str | None) -> LanguageNormalizer:
-    """The language transform with shared cleanup and its own punctuation pass."""
+def base_normalizer(language: str | None, *, version: str = DEFAULT_NORMALIZER_VERSION) -> LanguageNormalizer:
+    """The language transform with shared cleanup and its own punctuation pass.
 
-    code = canonical_language(language)
+    This is the same object under ``v1`` and ``v2``: it is the original (1.x) benchmark normalizer, and the v2 pipeline
+    builds on its parts.
+    """
+
+    canonical_version(version)
+    return _base_normalizer(canonical_language(language))
+
+
+@cache
+def _base_normalizer(code: str | None) -> LanguageNormalizer:
     return LanguageNormalizer(normalizer_for_key(base_key(code)), code)
 
 
-def normalizer_for_language(language: str | None, profile: str = "dai_asr_i18n") -> TextNormalizer:
-    """Resolve a reusable class-based normalizer for a language and profile."""
+def normalizer_for_language(
+    language: str | None, profile: str = "dai_asr_i18n", *, version: str = DEFAULT_NORMALIZER_VERSION
+) -> TextNormalizer:
+    """Resolve a reusable class-based normalizer for a language, profile and normalizer version.
+
+    Under ``v1``, the ``dai_asr_i18n`` profile is :func:`base_normalizer` (the original 1.x benchmark normalizer);
+    ``whisper_baseline`` is the same in both versions.
+    """
 
     code = canonical_language(language)
     if canonical_profile(profile) == "whisper_baseline":
         return normalizer_for_key(WHISPER_BASELINE_NORMALIZERS.get(code or "", "whisper_basic"))
+    if canonical_version(version) == "v1":
+        return base_normalizer(code)
     return dai_asr_i18n_normalizer(code)
 
 
-def _policy(profile: NormalizationProfile) -> str:
-    return "stock-whisper" if profile == "whisper_baseline" else POLICY_ID
+def _policy(profile: NormalizationProfile, version: NormalizerVersion = DEFAULT_NORMALIZER_VERSION) -> str:
+    if profile == "whisper_baseline":
+        return "stock-whisper"
+    return V1_POLICY_ID if version == "v1" else POLICY_ID
 
 
-def normalize_with_metadata(text: str, language: str | None, profile: str = "dai_asr_i18n") -> NormalizationResult:
-    """Normalize one string under the `dai_asr_i18n` or `whisper_baseline` profile."""
+def normalize_with_metadata(
+    text: str, language: str | None, profile: str = "dai_asr_i18n", *, version: str = DEFAULT_NORMALIZER_VERSION
+) -> NormalizationResult:
+    """Normalize one string under the `dai_asr_i18n` or `whisper_baseline` profile and normalizer version."""
 
     code = canonical_language(language)
     selected_profile = canonical_profile(profile)
-    normalizer = normalizer_for_language(code, selected_profile)
+    selected_version = canonical_version(version)
+    normalizer = normalizer_for_language(code, selected_profile, version=selected_version)
     return NormalizationResult(
-        str(normalizer.apply(text)), code, selected_profile, normalizer.resolved_key, _policy(selected_profile)
+        str(normalizer.apply(text)),
+        code,
+        selected_profile,
+        normalizer.resolved_key,
+        _policy(selected_profile, selected_version),
+        selected_version,
     )
 
 
-def normalize(text: str, language: str | None, profile: str = "dai_asr_i18n") -> str:
+def normalize(
+    text: str, language: str | None, profile: str = "dai_asr_i18n", *, version: str = DEFAULT_NORMALIZER_VERSION
+) -> str:
     """Return normalized text without the provenance wrapper."""
 
-    return normalize_with_metadata(text, language, profile).text
+    return normalize_with_metadata(text, language, profile, version=version).text
 
 
 def normalize_pair(
@@ -151,17 +191,21 @@ def normalize_pair(
     hypothesis: str,
     language: str | None,
     profile: str = "dai_asr_i18n",
+    *,
+    version: str = DEFAULT_NORMALIZER_VERSION,
 ) -> PairNormalizationResult:
     """Normalize a reference and a hypothesis together, as scoring reads them.
 
     The reference is exactly ``normalize(reference)``. Under ``dai_asr_i18n`` the hypothesis may also take the
     reference's spelling where a pair step allows it (apostrophes in de, tl and tr); the
-    rewrites are returned. Under ``whisper_baseline`` both sides are normalized on their own.
+    rewrites are returned. Under ``whisper_baseline``, and under ``version="v1"`` (which has no pair steps),
+    both sides are normalized on their own.
     """
 
     code = canonical_language(language)
     selected_profile = canonical_profile(profile)
-    normalizer = normalizer_for_language(code, selected_profile)
+    selected_version = canonical_version(version)
+    normalizer = normalizer_for_language(code, selected_profile, version=selected_version)
     if isinstance(normalizer, DaiAsrI18nNormalizer):
         pair = normalizer.normalize_pair(reference, hypothesis)
         reference_text, hypothesis_text, rewrites = pair.reference, pair.hypothesis, pair.rewrites
@@ -173,8 +217,9 @@ def normalize_pair(
         language=code,
         profile=selected_profile,
         normalizer=normalizer.resolved_key,
-        policy=_policy(selected_profile),
+        policy=_policy(selected_profile, selected_version),
         rewrites=tuple(rewrites),
+        version=selected_version,
     )
 
 

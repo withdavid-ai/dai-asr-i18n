@@ -16,12 +16,19 @@ diarizes = false
 credentials = []
 
 [parameters]
-runtime = "qwen-asr==0.0.6"
-gpu = "A10G"
+runtime = "qwen-vllm-whole-v1"
+image = "qwenllm/qwen3-asr@sha256:fb75b775f089e06e5a1aaebffd421e37505cc630d50c86d889d95ffa45a7e16a"
+packages = "torch==2.9.1, vllm==0.14.0, qwen-asr==0.0.4, transformers==4.57.6"
+gpu = "A100-80GB"
 device = "cuda:0"
 dtype = "bfloat16"
-max_new_tokens = 2048
+max_new_tokens = "none (generation runs to the 65,536-token context)"
+max_model_len = 65536
+max_num_batched_tokens = 65536
+batch_size = 1
+gpu_memory_utilization = 0.8
+decoding = "greedy"
 language_hint = false
-max_input_s = 120.0
-window_target_factor = 0.98
-windowing = "audio_energy"
+max_input_s = 1200.0
+windowing = "none (one request per file)"
+limit_hit = "failed request; author-parsed partial text kept as evidence"

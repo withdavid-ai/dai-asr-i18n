@@ -20,13 +20,32 @@ class AudioWindow:
     index: int
 
 
+# Windows are cut from the clip resampled to this rate, as in the leaderboard runs.
+WINDOW_SAMPLE_RATE = 16_000
+
+
 def _require_audio():
     try:
         import numpy as np
         import soundfile as sf
+        import soxr  # noqa: F401
     except ImportError as error:
         raise ValueError('windowed inference requires: pip install "dai-asr-i18n[audio]"') from error
     return np, sf
+
+
+def _resample_to_window_rate(samples, sample_rate: int):
+    """librosa.resample's default, without librosa: soxr_hq, then the length fixed to ceil(n * ratio)."""
+
+    np, _ = _require_audio()
+    if sample_rate == WINDOW_SAMPLE_RATE:
+        return samples
+    import soxr
+
+    length = int(np.ceil(len(samples) * WINDOW_SAMPLE_RATE / sample_rate))
+    resampled = soxr.resample(samples, sample_rate, WINDOW_SAMPLE_RATE, quality="soxr_hq")
+    resampled = resampled[:length] if len(resampled) >= length else np.pad(resampled, (0, length - len(resampled)))
+    return np.asarray(resampled, dtype=np.float32)
 
 
 def _silence_gaps(samples, sample_rate: int) -> list[tuple[float, float]]:
@@ -91,8 +110,15 @@ def _plan_boundaries(samples, sample_rate: int, max_window_s: float) -> list[tup
         chunks_left = math.ceil((total_s - current) / max_window_s)
         target = current + (total_s - current) / chunks_left
         ceiling = current + max_window_s
-        candidates = [(start + end) / 2.0 for start, end in gaps if current + 15.0 <= (start + end) / 2.0 <= ceiling]
-        cut = min(candidates, key=lambda value: abs(value - target)) if candidates else ceiling
+        midpoints = [(start + end) / 2.0 for start, end in gaps]
+        candidates = [value for value in midpoints if current + 15.0 <= value <= ceiling]
+        if candidates:
+            cut = min(candidates, key=lambda value: abs(value - target))
+        else:
+            # No pause in the balanced range: the latest pause under the limit, even if that window is short,
+            # rather than a cut inside speech. Only continuous speech is cut at the limit.
+            earlier = [value for value in midpoints if current < value <= ceiling]
+            cut = max(earlier) if earlier else ceiling
         boundaries.append((current, cut))
         current = cut
     boundaries.append((current, total_s))
@@ -103,14 +129,19 @@ def _plan_boundaries(samples, sample_rate: int, max_window_s: float) -> list[tup
 def planned_audio_windows(
     audio_path: Path, *, max_input_s: float, target_factor: float = 0.98
 ) -> Iterator[list[AudioWindow]]:
-    """Yield silence-aware WAV slices, keeping a margin below a model's hard limit."""
+    """Yield silence-aware WAV slices, keeping a margin below a model's hard limit.
+
+    A clip that fits is passed through unchanged. A longer clip is mixed to mono and resampled to 16 kHz first;
+    the cuts are planned on that audio and each window is written from it as 16-bit PCM, as in the leaderboard runs.
+    """
 
     if max_input_s <= 0 or not 0 < target_factor <= 1:
         raise ValueError("window limits must be positive and target_factor must be in (0, 1]")
     np, sf = _require_audio()
     samples, sample_rate = sf.read(audio_path, dtype="float32", always_2d=True)
-    mono = samples.mean(axis=1, dtype=np.float32)
-    boundaries = _plan_boundaries(mono, sample_rate, max_input_s * target_factor)
+    mono = samples.mean(axis=1) if samples.shape[1] > 1 else samples[:, 0]
+    mono = _resample_to_window_rate(mono.astype(np.float32), sample_rate)
+    boundaries = _plan_boundaries(mono, WINDOW_SAMPLE_RATE, max_input_s * target_factor)
     if len(boundaries) == 1:
         yield [AudioWindow(audio_path, boundaries[0][0], boundaries[0][1], 0)]
         return
@@ -119,9 +150,8 @@ def planned_audio_windows(
         windows: list[AudioWindow] = []
         for index, (start_s, end_s) in enumerate(boundaries):
             path = Path(directory) / f"window-{index:03d}.wav"
-            start = int(round(start_s * sample_rate))
-            end = int(round(end_s * sample_rate))
-            sf.write(path, samples[start:end], sample_rate, subtype="PCM_16", format="WAV")
+            window = mono[int(start_s * WINDOW_SAMPLE_RATE) : int(end_s * WINDOW_SAMPLE_RATE)]
+            sf.write(path, np.clip(window, -1.0, 1.0), WINDOW_SAMPLE_RATE, subtype="PCM_16", format="WAV")
             windows.append(AudioWindow(path, start_s, end_s, index))
         yield windows
 
@@ -179,4 +209,4 @@ def stitch_transcripts(windows: list[tuple[AudioWindow, Transcript]], *, languag
     )
 
 
-__all__ = ["AudioWindow", "planned_audio_windows", "stitch_transcripts"]
+__all__ = ["WINDOW_SAMPLE_RATE", "AudioWindow", "planned_audio_windows", "stitch_transcripts"]
