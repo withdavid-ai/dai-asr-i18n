@@ -46,7 +46,7 @@ def _retry_delay(response: Any | None, attempt: int) -> float:
     return minimum + random.uniform(0.0, min(1.0, minimum * 0.25))
 
 
-def checked_request(call: Callable[[], Any], *, attempts: int = 6):
+def checked_request(call: Callable[[], Any], *, attempts: int = 4):
     """Retry transient transport/server failures and disclose no response body."""
 
     httpx = require_httpx()

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hosted API requests make at most 4 attempts (was 6), as in the leaderboard runs' default. Transport errors,
+  408, 409, 429 and 5xx are retried; other errors fail at once.
 - Diarization scoring follows the 2026-12-07 leaderboard data. A failed mixed-audio request of a diarizing model
   now scores as a prediction of no speech: DER and JER 100% (all speech missed), speaker count accuracy 0 and a
   speaker count error equal to the number of reference speakers. Before, it had no diarization score. And
