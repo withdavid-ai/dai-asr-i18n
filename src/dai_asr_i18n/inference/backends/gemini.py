@@ -14,6 +14,14 @@ from dai_asr_i18n.inference.config import ModelConfig
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 SUPPORTED_LANGUAGES = frozenset("en es ar fr de hi it ja ko pt tr vi ru zh id tl th bn mr te".split())
 _LANGUAGE_ALIASES = {"tl": "fil", "zh": "cmn"}
+# The benchmark's approved locale per language (approved-locales-v1), in Gemini's spelling. A locale hint must be
+# the approved one for its language; Tamil is not a Gemini language.
+_APPROVED_LOCALES = {
+    "en": "en-US", "ar": "ar-EG", "bn": "bn-BD", "de": "de-DE", "es": "es-419", "fr": "fr-FR", "hi": "hi-IN",
+    "id": "id-ID", "it": "it-IT", "ja": "ja-JP", "ko": "ko-KR", "mr": "mr-IN", "pt": "pt-BR", "ru": "ru-RU",
+    "te": "te-IN", "th": "th-TH", "tl": "tl-PH", "tr": "tr-TR", "vi": "vi-VN", "zh": "zh-CN",
+}  # fmt: skip
+_GEMINI_LOCALES = {"tl-PH": "fil-PH", "zh-CN": "cmn-Hans-CN"}
 _OPTIONS = {"mode", "diarization_mode", "timestamp_granularities"}
 
 
@@ -64,10 +72,17 @@ class GeminiTranscribeBackend(HostedBackend):
     def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
         if not language:
             raise ValueError("Gemini Transcribe requires a language hint")
-        language = language.split("-")[0].lower()
+        hint = language.replace("_", "-")
+        language = hint.split("-")[0].lower()
         if language not in SUPPORTED_LANGUAGES:
             raise ValueError(f"Gemini Transcribe does not support language {language!r}")
-        code = _LANGUAGE_ALIASES.get(language, language)
+        if "-" in hint:
+            approved = _APPROVED_LOCALES[language]
+            if hint.lower() != approved.lower():
+                raise ValueError(f"Gemini locale hint {hint!r} is not the approved benchmark locale {approved!r}")
+            code = _GEMINI_LOCALES.get(approved, approved)
+        else:
+            code = _LANGUAGE_ALIASES.get(language, language)
         mime_type = {
             ".flac": "audio/flac",
             ".wav": "audio/wav",

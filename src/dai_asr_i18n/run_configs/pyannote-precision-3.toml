@@ -13,11 +13,6 @@ diarizes = true
 
 [model.options]
 api_endpoint = "https://api.pyannote.ai/v1/diarize"
-vadSensitivity = 0.0
-crosstalkSensitivity = 0.0
-turnLevelConfidence = false
-speechProbability = false
-crosstalkProbability = false
-speakerProbability = false
-exclusive = false
+# The leaderboard request was {"model": "precision-3", "transcription": false}: every other field at the
+# API's default.
 transcription = false

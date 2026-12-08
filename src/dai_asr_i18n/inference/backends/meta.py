@@ -1,4 +1,9 @@
-"""Meta Muse Voice Transcribe one-shot file backend."""
+"""Meta Muse Voice Transcribe one-shot file backend.
+
+Muse refuses a request over 600 s, so a longer clip is windowed on silence (each window at most 588 s, the 2%
+margin) and sent as independent requests. With ``speaker_stitching = "wespeaker-window-v1"`` the windows of a
+mono clip get one set of speaker labels by voice, as in the leaderboard runs (see ``_muse_stitch.py``).
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,10 @@ import subprocess
 import uuid
 from pathlib import Path
 
+import soundfile as sf
+
+from dai_asr_i18n.inference.backends._muse_stitch import POLICY as STITCHING_POLICY
+from dai_asr_i18n.inference.backends._muse_stitch import link_speakers
 from dai_asr_i18n.inference.backends.hosted import HostedBackend, checked_request, require_httpx
 from dai_asr_i18n.inference.base import Transcript, TranscriptSegment
 from dai_asr_i18n.inference.config import ModelConfig
@@ -16,7 +25,9 @@ from dai_asr_i18n.inference.windowing import planned_audio_windows, stitch_trans
 
 ENDPOINT = "https://api.meta.ai/v1/asr/transcribe"
 _REQUEST_LIMIT_BYTES = 32_000_000
-_OPTIONS = {"mode", "audio_encoding", "language_bias", "max_input_s", "window_target_factor"}
+_OPTIONS = {"mode", "audio_encoding", "language_bias", "max_input_s", "window_target_factor", "speaker_stitching"}
+# Path to the WeSpeaker ONNX checkpoint that stitching needs (the Modal stack muse-stitch sets it).
+SPEAKER_MODEL_ENV = "DAI_ASR_I18N_MUSE_SPEAKER_MODEL"
 _LANGUAGE_NAMES = {
     "ar": "Arabic",
     "bn": "Bengali",
@@ -94,6 +105,10 @@ class MetaMuseBackend(HostedBackend):
         unknown = set(config.options) - _OPTIONS
         if unknown:
             raise ValueError(f"unsupported Meta Muse options: {', '.join(sorted(unknown))}")
+        stitching = config.options.get("speaker_stitching")
+        if stitching is not None and stitching != STITCHING_POLICY:
+            raise ValueError(f"speaker_stitching must be {STITCHING_POLICY}")
+        self._embedder = None
 
     def _api_key(self) -> str:
         for name in ("MODEL_API_KEY", "META_API_KEY", "MUSE_KEY"):
@@ -177,12 +192,48 @@ class MetaMuseBackend(HostedBackend):
             },
         )
 
-    def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
+    def _speaker_embedder(self):
+        if self._embedder is None:
+            checkpoint = os.environ.get(SPEAKER_MODEL_ENV)
+            if not checkpoint or not Path(checkpoint).is_file():
+                raise ValueError(
+                    f"speaker_stitching needs the WeSpeaker checkpoint: set {SPEAKER_MODEL_ENV} "
+                    "(deploy/modal_run.py stack muse-stitch bakes it in)"
+                )
+            from dai_asr_i18n.inference.backends._muse_wespeaker import WeSpeakerEmbedder
+
+            self._embedder = WeSpeakerEmbedder(Path(checkpoint))
+        return self._embedder
+
+    def _transcribe(self, audio_path: Path, language: str | None, *, channel: str | None) -> Transcript:
         maximum = float(self.config.options.get("max_input_s", 600.0))
         factor = float(self.config.options.get("window_target_factor", 0.98))
+        stitching = self.config.options.get("speaker_stitching")
+        info = sf.info(str(audio_path))
+        duration_s = info.frames / float(info.samplerate)
+        if channel == "mono" and duration_s > maximum and not stitching:
+            # Without linking, each window's speaker labels would count as different speakers.
+            raise ValueError(f"Long Muse mono inference requires speaker_stitching={STITCHING_POLICY}")
+        # Windowing starts only over the request limit; the windows then target max_input_s * factor.
+        if duration_s <= maximum:
+            return self._transcribe_one(audio_path, language)
+        # Load the speaker model before paying for any window, so a missing checkpoint costs nothing.
+        embedder = self._speaker_embedder() if channel == "mono" and stitching else None
         with planned_audio_windows(audio_path, max_input_s=maximum, target_factor=factor) as windows:
             results = [(window, self._transcribe_one(window.path, language)) for window in windows]
-        return results[0][1] if len(results) == 1 else stitch_transcripts(results, language=language)
+        if len(results) == 1:
+            return results[0][1]
+        stitched = stitch_transcripts(results, language=language)
+        if embedder is not None:
+            stitched = link_speakers(results, stitched, audio_path, embedder)
+        return stitched
+
+    def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
+        return self._transcribe(audio_path, language, channel=None)
+
+    def transcribe_channel(self, audio_path: Path, *, language: str | None, channel: str) -> Transcript:
+        # Speakers are linked across windows only on the mixed recording; on ch1/ch2 the channel is the speaker.
+        return self._transcribe(audio_path, language, channel=channel)
 
 
 __all__ = ["MetaMuseBackend"]

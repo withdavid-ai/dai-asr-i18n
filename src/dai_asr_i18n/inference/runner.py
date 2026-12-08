@@ -306,9 +306,17 @@ def _selected_tasks(
     )
 
 
+_LOCALE_HINT_MODELS = {("openai-transcription", "gpt-transcribe"), ("gemini-transcribe", "gemini-3.5-transcribe")}
+
+
 def _inference_language(clip: BenchmarkClip, config: RunConfig) -> str:
-    """Use an explicit dataset locale only for the GPT-Transcribe hint contract."""
-    if config.model.backend != "openai-transcription" or config.model.model_id != "gpt-transcribe":
+    """The dataset locale for the models whose leaderboard requests carried one (GPT-Transcribe, Gemini).
+
+    The leaderboard sent the locale hint (approved-locales-v1) where the clip had a benchmark locale: the ASR bench
+    v1 (redo) clips. The v2 clips had none, so their requests carried the bare language. A release row marked
+    ``version = "v2"`` therefore gets the bare language; any other clip with a locale gets the locale.
+    """
+    if (config.model.backend, config.model.model_id) not in _LOCALE_HINT_MODELS or clip.metadata.get("version") == "v2":
         return clip.language
     locales = [clip.metadata[key] for key in ("locale", "benchmark_locale") if clip.metadata.get(key)]
     normalized = []

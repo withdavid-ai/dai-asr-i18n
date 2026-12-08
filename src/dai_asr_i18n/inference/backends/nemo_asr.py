@@ -9,6 +9,9 @@ Both load one pinned `.nemo` checkpoint, verify its SHA-256, and transcribe each
 * Nemotron 3.5 ASR Streaming 0.6B (`nemo-nemotron-asr`): a cache-aware streaming model run offline at
   NVIDIA's 1120 ms operating point (attention context [56, 13]), prompted with the clip's language, with
   the CUDA-graph RNNT decoder turned off. Runs on `nemo_toolkit[asr]==3.0.0`.
+
+`NemotronDiarizationBackend` (Nemotron 3 Diarization, `nemo-sortformer`) is separate: a speaker diarizer pinned
+to the leaderboard run, served from its own NeMo image by deploy/modal_diarization.py.
 """
 
 from __future__ import annotations
@@ -378,4 +381,258 @@ def nemotron_asr_transcript(hypothesis: Any, *, duration: float, language: str, 
     )
 
 
-__all__ = ["NEMOTRON_ATT_CONTEXT_SIZES", "NemotronStreamingAsrBackend", "ParakeetTdtBackend"]
+# Nemotron 3 Diarization (released), `nemo-sortformer` on its own image: the leaderboard run's operating point,
+# field for field, as the internal run recorded it (v1 redo 2026-11-18, v2 2026-11-17..2026-12-02).
+NEMOTRON3_DIARIZATION_MODEL_ID = "nvidia/Nemotron-3-Diarization"
+NEMOTRON3_DIARIZATION_REVISION = "f667ed73aee57d40cc39428eb768b4fd87a0a29e"
+NEMOTRON3_DIARIZATION_CHECKPOINT_FILENAME = "Nemotron-3-Diarization.nemo"
+NEMOTRON3_DIARIZATION_CHECKPOINT_SHA256 = "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d"
+NEMOTRON3_DIARIZATION_NEMO_COMMIT = "cf724ac337d1ebc7d0dda1e23fb80916f52927a5"
+# Offline context in 80 ms frames. chunk_left_context is the released checkpoint's own value, as recorded.
+NEMOTRON3_DIARIZATION_STREAMING = {
+    "spkcache_len": 264,
+    "fifo_len": 40,
+    "chunk_len": 340,
+    "chunk_right_context": 40,
+    "spkcache_update_period": 300,
+    "chunk_left_context": 0,
+}
+NEMOTRON3_DIARIZATION_OPTIONS = {
+    "checkpoint_filename": NEMOTRON3_DIARIZATION_CHECKPOINT_FILENAME,
+    "checkpoint_sha256": NEMOTRON3_DIARIZATION_CHECKPOINT_SHA256,
+    "nemo_commit": NEMOTRON3_DIARIZATION_NEMO_COMMIT,
+    "profile": "offline",
+    "max_speakers": 8,
+    "batch_size": 1,
+    "postprocessing": "bypass",
+    "threshold": 0.5,
+    "seed": 42,
+    "float32_matmul_precision": "highest",
+    "cudnn_deterministic": True,
+    "streaming": NEMOTRON3_DIARIZATION_STREAMING,
+}
+_DIARIZATION_SAMPLE_RATE = 16_000
+_DIARIZATION_FRAME_S = 0.01
+# The probability timeline may differ from the audio duration by this much; a turn may end this far past it.
+_DIARIZATION_TIMELINE_TOLERANCE_S = 0.1
+_DIARIZATION_END_TOLERANCE_S = 0.02
+
+
+def _installed_nemo_commit() -> str | None:
+    """The NeMo git commit pip recorded when nemo_toolkit was installed from the repository, if any."""
+    import json
+
+    try:
+        direct_url = importlib.metadata.distribution("nemo_toolkit").read_text("direct_url.json")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+    if not direct_url:
+        return None
+    return json.loads(direct_url).get("vcs_info", {}).get("commit_id")
+
+
+def nemotron_diarization_probabilities(tensors: Any, duration: float) -> Any:
+    """The one [1, frames, 8] speaker-probability tensor, as float32 on the CPU; malformed output fails."""
+    import numpy as np
+
+    if len(tensors) != 1:
+        raise ValueError("expected exactly one Nemotron 3 Diarization probability tensor")
+    probs = tensors[0].float().cpu()
+    values = np.asarray(probs.numpy())
+    if values.ndim != 3 or values.shape[0] != 1 or values.shape[2] != NEMOTRON3_DIARIZATION_OPTIONS["max_speakers"]:
+        raise ValueError(f"unexpected Nemotron 3 Diarization probability shape {values.shape}")
+    if not np.isfinite(values).all() or values.min() < 0 or values.max() > 1:
+        raise ValueError("invalid Nemotron 3 Diarization speaker probabilities")
+    if abs(values.shape[1] * _DIARIZATION_FRAME_S - duration) > _DIARIZATION_TIMELINE_TOLERANCE_S:
+        raise ValueError("the Nemotron 3 Diarization probability timeline differs from the audio duration")
+    return probs
+
+
+def nemotron_diarization_segments(lines: list[str], duration: float) -> tuple[TranscriptSegment, ...]:
+    """Parse NeMo's "start end speaker_N" lines; never drop, clamp or invent a malformed turn."""
+    segments = []
+    for line in lines:
+        start_text, end_text, speaker = line.split()
+        start, end = float(start_text), float(end_text)
+        if (
+            not all(math.isfinite(t) for t in (start, end))
+            or not 0 <= start < end <= duration + _DIARIZATION_END_TOLERANCE_S
+        ):
+            raise ValueError(f"invalid Nemotron 3 Diarization interval {line!r} for {duration} s of audio")
+        segments.append(TranscriptSegment(text="", start_s=start, end_s=end, speaker=speaker))
+    return tuple(segments)
+
+
+class NemotronDiarizationBackend(InferenceBackend):
+    """Nemotron 3 Diarization (released) at the leaderboard's offline operating point.
+
+    BF16 weights and autocast, batch 1, seed 42, deterministic cuDNN, float32 matmul precision "highest". The
+    speaker probabilities become turns through NeMo's `predlist_to_timestamps(bypass_postprocessing=True)`, which
+    binarizes at onset = offset = 0.5 with no padding or duration filtering (NVIDIA's evaluation-script default),
+    not the convenience API's postprocessed turns. Every setting is pinned; any other value is refused.
+    """
+
+    backend_name = "nemo-sortformer"
+    label = "Nemotron 3 Diarization"
+    checkpoint_environment = "DAI_ASR_I18N_NEMOTRON_DIARIZATION_CHECKPOINT"
+
+    def __init__(self, config: ModelConfig) -> None:
+        if config.backend != self.backend_name:
+            raise ValueError(f"{type(self).__name__} cannot load backend {config.backend!r}")
+        if config.model_id != NEMOTRON3_DIARIZATION_MODEL_ID or config.revision != NEMOTRON3_DIARIZATION_REVISION:
+            raise ValueError(f"{self.label} must pin {NEMOTRON3_DIARIZATION_MODEL_ID}@{NEMOTRON3_DIARIZATION_REVISION}")
+        if config.device != "cuda" or config.compute_type != "bfloat16":
+            raise ValueError(f"{self.label} runs on cuda in bfloat16, as in the leaderboard run")
+        if config.transcribes or not config.diarizes:
+            raise ValueError(f"{self.label} diarizes and does not transcribe")
+        options = {key: dict(value) if key == "streaming" else value for key, value in config.options.items()}
+        if options != NEMOTRON3_DIARIZATION_OPTIONS:
+            raise ValueError(f"{self.label} options must match the leaderboard run: {NEMOTRON3_DIARIZATION_OPTIONS}")
+        self.config = config
+        self._model: Any | None = None
+        self.applied_streaming: dict[str, int] | None = None
+        # The image's `pip freeze`, written at build time as in the leaderboard image; hashed into the identity.
+        freeze = os.environ.get("DAI_ASR_I18N_NEMOTRON_DIARIZATION_PIP_FREEZE")
+        self.runtime_packages_sha256 = None if freeze is None else _sha256_file(freeze)
+
+    @property
+    def identity(self) -> dict[str, object]:
+        return {
+            "backend": self.config.backend,
+            "backend_version": f"NVIDIA-NeMo/Speech@{NEMOTRON3_DIARIZATION_NEMO_COMMIT}",
+            "provider": "NVIDIA",
+            "model_id": self.config.model_id,
+            "model_revision": self.config.revision,
+            "checkpoint_sha256": NEMOTRON3_DIARIZATION_CHECKPOINT_SHA256,
+            "model_loading_policy": "pinned-checkpoint-sha256-v1",
+            "provider_managed": False,
+            "device": self.config.device,
+            "compute_type": self.config.compute_type,
+            "environment": list(self.config.environment),
+            "transcribes": False,
+            "diarizes": True,
+            "options": self.config.options,
+            "runtime_packages_sha256": self.runtime_packages_sha256,
+        }
+
+    def preflight(self) -> dict[str, object]:
+        ok = _installed_nemo_commit() == NEMOTRON3_DIARIZATION_NEMO_COMMIT
+        error = (
+            None
+            if ok
+            else f"{self.label} needs nemo_toolkit from NVIDIA-NeMo/Speech@{NEMOTRON3_DIARIZATION_NEMO_COMMIT}"
+        )
+        return {"ok": ok, "error": error, "identity": self.identity}
+
+    def _checkpoint_path(self) -> str:
+        path = os.environ.get(self.checkpoint_environment)
+        if path is None:
+            from huggingface_hub import hf_hub_download
+
+            path = hf_hub_download(
+                NEMOTRON3_DIARIZATION_MODEL_ID,
+                NEMOTRON3_DIARIZATION_CHECKPOINT_FILENAME,
+                revision=NEMOTRON3_DIARIZATION_REVISION,
+            )
+        if _sha256_file(path) != NEMOTRON3_DIARIZATION_CHECKPOINT_SHA256:
+            raise ValueError(f"{self.label} checkpoint does not match the pinned checkpoint_sha256")
+        return path
+
+    def load(self) -> Any:
+        """Load and configure the model once, in the leaderboard run's order."""
+        if self._model is not None:
+            return self._model
+        commit = _installed_nemo_commit()
+        if commit != NEMOTRON3_DIARIZATION_NEMO_COMMIT:
+            raise RuntimeError(
+                f"{self.label} needs NVIDIA-NeMo/Speech@{NEMOTRON3_DIARIZATION_NEMO_COMMIT}; found {commit}"
+            )
+        import torch
+        from nemo.collections.asr.models import SortformerEncLabelModel
+        from pytorch_lightning import seed_everything
+
+        checkpoint = self._checkpoint_path()
+        if not torch.cuda.is_bf16_supported():
+            raise RuntimeError(f"{self.label} requires BF16 support, as in the leaderboard run")
+        seed_everything(42)
+        torch.backends.cudnn.deterministic = True
+        torch.set_float32_matmul_precision("highest")
+        model = SortformerEncLabelModel.restore_from(checkpoint, map_location="cuda")
+        model = model.to(dtype=torch.bfloat16).eval()
+        modules = model.sortformer_modules
+        # The run left chunk_left_context at the checkpoint's value and recorded 0; refuse a checkpoint without it.
+        if getattr(modules, "chunk_left_context", None) != NEMOTRON3_DIARIZATION_STREAMING["chunk_left_context"]:
+            raise ValueError(f"{self.label} checkpoint chunk_left_context differs from the leaderboard run")
+        for key, value in NEMOTRON3_DIARIZATION_STREAMING.items():
+            if not hasattr(modules, key):
+                raise ValueError(f"{self.label} sortformer_modules has no streaming setting {key!r}")
+            setattr(modules, key, value)
+        model._check_streaming_parameters()
+        applied = {key: getattr(modules, key) for key in NEMOTRON3_DIARIZATION_STREAMING}
+        if applied != NEMOTRON3_DIARIZATION_STREAMING:
+            raise ValueError(f"{self.label} streaming settings were not applied: {applied}")
+        if model.output_subsampling_factor != 1:
+            raise ValueError(f"{self.label} must return native 10 ms frames")
+        self.applied_streaming = applied
+        self._model = model
+        return model
+
+    def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
+        import numpy as np
+        import soundfile as sf
+        import torch
+        from nemo.collections.asr.parts.utils.speaker_utils import generate_diarization_output_lines
+        from nemo.collections.asr.parts.utils.vad_utils import load_postprocessing_from_yaml, predlist_to_timestamps
+
+        info = sf.info(str(audio_path))
+        if info.samplerate != _DIARIZATION_SAMPLE_RATE or info.channels != 1:
+            raise ValueError(f"{self.label} expects the prepared 16 kHz mono mix")
+        duration = float(info.duration)
+        model = self.load()
+        with torch.inference_mode(), torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+            _, tensors = model.diarize(audio=[str(audio_path)], batch_size=1, include_tensor_outputs=True)
+        probs = nemotron_diarization_probabilities(tensors, duration)
+        # Bypass: binarize these probabilities at 0.5, as NVIDIA's evaluation script does by default.
+        timestamps = predlist_to_timestamps(
+            batch_preds_list=[probs],
+            audio_rttm_map_dict={"clip": {"audio_filepath": str(audio_path), "offset": 0, "duration": duration}},
+            cfg_vad_params=load_postprocessing_from_yaml(None),
+            unit_10ms_frame_count=model.output_subsampling_factor,
+            bypass_postprocessing=True,
+        )
+        lines = generate_diarization_output_lines(
+            timestamps[0], model_spk_num=NEMOTRON3_DIARIZATION_OPTIONS["max_speakers"]
+        )
+        segments = nemotron_diarization_segments(lines, duration)
+        frames = np.ascontiguousarray(np.asarray(probs.numpy())[0], dtype=np.float32)
+        return Transcript(
+            text="",
+            language=language,
+            duration_s=duration,
+            segments=segments,
+            metadata={
+                "checkpoint_sha256": NEMOTRON3_DIARIZATION_CHECKPOINT_SHA256,
+                "nemo_commit": NEMOTRON3_DIARIZATION_NEMO_COMMIT,
+                "streaming_config": dict(self.applied_streaming or {}),
+                "precision": str(model.dtype),
+                "batch_size": 1,
+                "compile_encoder": False,
+                "bypass_postprocessing": True,
+                "threshold": NEMOTRON3_DIARIZATION_OPTIONS["threshold"],
+                "output_subsampling_factor": model.output_subsampling_factor,
+                "output_frame_stride_ms": 10.0,
+                "probs_shape": list(frames.shape),
+                "probs_float32_sha256": hashlib.sha256(frames.tobytes()).hexdigest(),
+                "n_speakers": len({segment.speaker for segment in segments}),
+                "n_segments": len(segments),
+            },
+        )
+
+
+__all__ = [
+    "NEMOTRON3_DIARIZATION_OPTIONS",
+    "NEMOTRON_ATT_CONTEXT_SIZES",
+    "NemotronDiarizationBackend",
+    "NemotronStreamingAsrBackend",
+    "ParakeetTdtBackend",
+]

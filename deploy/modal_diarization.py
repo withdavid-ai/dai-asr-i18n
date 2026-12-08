@@ -51,6 +51,12 @@ SORTFORMER_MODEL_FILENAME = "diar_streaming_sortformer_4spk-v2.1.nemo"
 NEMOTRON_MODEL_ID = "nvidia/Nemotron-3-Diarization"
 NEMOTRON_MODEL_REVISION = "f667ed73aee57d40cc39428eb768b4fd87a0a29e"
 NEMOTRON_MODEL_FILENAME = "Nemotron-3-Diarization.nemo"
+# Nemotron 3 Diarization runs on its own image, pinned to the NeMo commit of the leaderboard run.
+NEMOTRON_NEMO_SPEECH_COMMIT = "cf724ac337d1ebc7d0dda1e23fb80916f52927a5"
+NEMOTRON_CHECKPOINT_SHA256 = "867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d"
+NEMOTRON_CHECKPOINT = "/opt/nemotron-ga/model.nemo"
+NEMOTRON_PIP_FREEZE = "/opt/nemotron-ga/pip-freeze.txt"
+NEMOTRON_CONFIG = "nemotron-3-diarization"
 PYANNOTE_MODEL_ID = "pyannote/speaker-diarization-community-1"
 PYANNOTE_MODEL_REVISION = "3533c8cf8e369892e6b79ff1bf80f7b0286a54ee"
 DIARIZEN_MODEL_ID = "BUT-FIT/diarizen-wavlm-large-s80-md-v2"
@@ -104,16 +110,19 @@ def _load_sortformer_model():
     return SortformerEncLabelModel.restore_from(checkpoint)
 
 
-def _load_nemotron_model():
-    from huggingface_hub import hf_hub_download
-    from nemo.collections.asr.models import SortformerEncLabelModel
+def _download_nemotron_checkpoint() -> None:
+    """The pinned released checkpoint, checksum-verified, plus the resolved packages (as the leaderboard image)."""
+    import shutil
+    import subprocess
 
-    checkpoint = hf_hub_download(
-        repo_id=NEMOTRON_MODEL_ID,
-        filename=NEMOTRON_MODEL_FILENAME,
-        revision=NEMOTRON_MODEL_REVISION,
-    )
-    return SortformerEncLabelModel.restore_from(checkpoint)
+    from huggingface_hub import hf_hub_download
+
+    path = hf_hub_download(NEMOTRON_MODEL_ID, NEMOTRON_MODEL_FILENAME, revision=NEMOTRON_MODEL_REVISION)
+    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != NEMOTRON_CHECKPOINT_SHA256:
+        raise ValueError("Nemotron 3 Diarization checkpoint checksum mismatch")
+    Path(NEMOTRON_CHECKPOINT).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, NEMOTRON_CHECKPOINT)
+    Path(NEMOTRON_PIP_FREEZE).write_text(subprocess.check_output(["python", "-m", "pip", "freeze"], text=True))
 
 
 def _download_nemo_models() -> None:
@@ -148,6 +157,41 @@ nemo_image = (
         "whisper-normalizer==0.1.12",
     )
     .run_function(_download_nemo_models)
+    .add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
+)
+
+# The leaderboard image for Nemotron 3 Diarization: same base, system packages and NeMo install line
+# (nemo_toolkit[asr] at NEMOTRON_NEMO_SPEECH_COMMIT, boto3, soundfile), then this package's scoring dependencies.
+nemotron_image = (
+    modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
+    .apt_install("ffmpeg", "libsndfile1", "sox", "build-essential", "g++", "cmake", "pkg-config", "git")
+    .env({"CC": "gcc", "CXX": "g++"})
+    .pip_install("Cython", "packaging")
+    .pip_install(
+        f"nemo_toolkit[asr] @ git+https://github.com/NVIDIA-NeMo/Speech.git@{NEMOTRON_NEMO_SPEECH_COMMIT}",
+        "boto3==1.43.42",
+        "soundfile==0.13.1",
+    )
+    .pip_install(
+        "indic-nlp-library==0.92",
+        "jiwer==4.0.0",
+        "librosa==0.11.0",
+        "more-itertools==11.1.0",
+        "opencc==1.4.2",
+        "rapidfuzz==3.14.6",
+        "regex==2026.6.28",
+        "soxr==1.1.0",
+        "whisper-normalizer==0.1.12",
+    )
+    .run_function(_download_nemotron_checkpoint)
+    .env(
+        {
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "DAI_ASR_I18N_NEMOTRON_DIARIZATION_CHECKPOINT": NEMOTRON_CHECKPOINT,
+            "DAI_ASR_I18N_NEMOTRON_DIARIZATION_PIP_FREEZE": NEMOTRON_PIP_FREEZE,
+            **SOURCE_ENV,
+        }
+    )
     .add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
 )
 
@@ -434,9 +478,7 @@ class NemoRunner:
         if self.config.model.model_id == SORTFORMER_MODEL_ID:
             self.model = _load_sortformer_model().eval().to("cuda")
         elif self.config.model.model_id == NEMOTRON_MODEL_ID:
-            if self.config.model.revision != NEMOTRON_MODEL_REVISION:
-                raise ValueError("the Nemotron run config must match the image-pinned model revision")
-            self.model = _load_nemotron_model().eval().to("cuda")
+            raise ValueError("Nemotron 3 Diarization runs on NemotronRunner and its own NeMo image")
         else:  # pragma: no cover - guarded by the packaged run configs
             raise ValueError(f"unsupported NeMo diarization model {self.config.model.model_id!r}")
         profile = dict(self.config.model.options["streaming"])
@@ -470,6 +512,41 @@ if BACKEND_FILTER in {"all", "nemo-sortformer"}:
         timeout=24 * 60 * 60,
         max_containers=64,
     )(NemoRunner)
+
+
+class NemotronRunner:
+    @modal.enter()
+    def load(self):
+        from dai_asr_i18n.inference import load_run_config
+        from dai_asr_i18n.inference.backends.nemo_asr import NemotronDiarizationBackend
+
+        self.config = load_run_config(NEMOTRON_CONFIG)
+        self.backend = NemotronDiarizationBackend(self.config.model)
+        self.backend.load()
+
+    @modal.method()
+    def run_shard(self, dataset_root, run_name, languages, sample_ids, shard_index, shard_count):
+        return _run_shard(
+            self.backend,
+            dataset_root,
+            NEMOTRON_CONFIG,
+            run_name,
+            languages,
+            sample_ids,
+            shard_index,
+            shard_count,
+        )
+
+
+if BACKEND_FILTER in {"all", "nemo-sortformer"}:
+    NemotronRunner = app.cls(
+        image=nemotron_image,
+        gpu="A100",
+        memory=24576,
+        volumes={MOUNT: volume},
+        timeout=24 * 60 * 60,
+        max_containers=64,
+    )(NemotronRunner)
 
 
 class PyannoteRunner:
@@ -594,7 +671,11 @@ def main(
         run_name = f"{selected_config.name}-{revision[:12]}"
     run_name = _safe_name(run_name, "run_name")
     dataset_root = prepare_dataset.remote(repo_id, revision, selected_languages, selected_samples)
-    if selected_config.model.backend == "nemo-sortformer":
+    if selected_config.model.model_id == NEMOTRON_MODEL_ID:
+        if selected_config.digest() != load_run_config(NEMOTRON_CONFIG).digest():
+            raise ValueError(f"Nemotron 3 Diarization runs only the packaged {NEMOTRON_CONFIG!r} config")
+        runner = NemotronRunner()
+    elif selected_config.model.backend == "nemo-sortformer":
         runner = NemoRunner(config_name=config)
     elif selected_config.model.backend == "pyannote":
         runner = PyannoteRunner()

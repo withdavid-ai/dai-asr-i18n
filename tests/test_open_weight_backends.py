@@ -67,16 +67,22 @@ def _install_vllm(monkeypatch: pytest.MonkeyPatch, llm: type, **extra: dict) -> 
 
 
 @pytest.mark.parametrize(
-    ("name", "backend", "model_id", "revision"),
+    ("name", "backend", "model_id", "revision", "channels"),
     [
-        (COHERE, "cohere-transcribe-vllm", "CohereLabs/cohere-transcribe-03-2026", "d552dadc29"),
-        (GRANITE, "granite-speech-vllm", "ibm-granite/granite-speech-5.0-2b", "9816016981"),
-        (SOV, "sov-transcribe-vllm", "salesforce-sovereign-intelligence/SOV-Transcribe-1", "505d8fae24"),
+        (COHERE, "cohere-transcribe-vllm", "CohereLabs/cohere-transcribe-03-2026", "d552dadc29", ("ch1", "ch2")),
+        (GRANITE, "granite-speech-vllm", "ibm-granite/granite-speech-5.0-2b", "9816016981", ("ch1", "ch2", "mono")),
+        (
+            SOV,
+            "sov-transcribe-vllm",
+            "salesforce-sovereign-intelligence/SOV-Transcribe-1",
+            "505d8fae24",
+            ("ch1", "ch2", "mono"),
+        ),
     ],
 )
-def test_run_profiles_pin_the_leaderboard_checkpoints(name, backend, model_id, revision):
+def test_run_profiles_pin_the_leaderboard_checkpoints(name, backend, model_id, revision, channels):
     config = load_run_config(name)
-    assert config.channels == ("ch1", "ch2")
+    assert config.channels == channels
     assert config.sample_rate_hz == 16_000
     assert config.model.backend == backend
     assert config.model.model_id == model_id

@@ -119,14 +119,28 @@ def _parakeet_hypothesis():
 
 
 def test_run_profiles_pin_revisions_and_separated_channels():
+    # The leaderboard ran Parakeet and Nemotron 3.5 ASR on the mixed mono track too; the plain Nemotron 3.5
+    # Transcribe profile is only the source of the live row's ch1/ch2.
     expected = {
-        "parakeet-tdt-0.6b-v3": ("nemo-parakeet-tdt", "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"),
-        "nemotron-3.5-asr-streaming-0.6b": ("nemo-nemotron-asr", "ea30d66debe3740a08b573244286791d423d6b3e"),
-        "nemotron-3.5-transcribe-30b-a4b": ("nemotron35-transcribe-vllm", "c17667641642c4265ff2b7037dd101b7d4567634"),
+        "parakeet-tdt-0.6b-v3": (
+            "nemo-parakeet-tdt",
+            "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+            ("ch1", "ch2", "mono"),
+        ),
+        "nemotron-3.5-asr-streaming-0.6b": (
+            "nemo-nemotron-asr",
+            "ea30d66debe3740a08b573244286791d423d6b3e",
+            ("ch1", "ch2", "mono"),
+        ),
+        "nemotron-3.5-transcribe-30b-a4b": (
+            "nemotron35-transcribe-vllm",
+            "c17667641642c4265ff2b7037dd101b7d4567634",
+            ("ch1", "ch2"),
+        ),
     }
-    for name, (backend, revision) in expected.items():
+    for name, (backend, revision, channels) in expected.items():
         config = load_run_config(name)
-        assert config.channels == ("ch1", "ch2")
+        assert config.channels == channels
         assert config.sample_rate_hz == 16_000
         assert (config.model.backend, config.model.revision) == (backend, revision)
     ParakeetTdtBackend(load_run_config("parakeet-tdt-0.6b-v3").model)

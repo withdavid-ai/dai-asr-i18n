@@ -1,7 +1,7 @@
 # Executable inference run profile.
 schema_version = 1
 name = "parakeet-tdt-0.6b-v3-local256-v1"
-channels = ["ch1", "ch2"]
+channels = ["ch1", "ch2", "mono"]
 sample_rate_hz = 16000
 
 [model]

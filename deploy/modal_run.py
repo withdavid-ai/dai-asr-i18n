@@ -62,7 +62,6 @@ HOSTED_BACKENDS = frozenset(
         "gemini-transcribe",
         "inkling-openrouter",
         "mai-transcribe",
-        "meta-muse",
         "mistral-voxtral",
         "nova-sonic",
         "openai-transcription",
@@ -136,6 +135,14 @@ NEMO_VENV = "/opt/nemo-speech/.venv"
 # Qwen3-ASR: the leaderboard's runtime qwen-vllm-whole-v1 (src/dai_asr_i18n/inference/backends/_qwen_runtime.py).
 QWEN = ("Qwen/Qwen3-ASR-1.7B", "7278e1e70fe206f11671096ffdd38061171dd6e5")
 QWEN_IMAGE = "qwenllm/qwen3-asr@sha256:fb75b775f089e06e5a1aaebffd421e37505cc630d50c86d889d95ffa45a7e16a"
+# Meta Muse speaker stitching (wespeaker-window-v1): the WeSpeaker checkpoint (filename, sha256) and the embedding
+# runtime of the leaderboard runs' worker (internal modal/muse_speaker_embeddings.py), on the same CUDA base and GPU.
+MUSE_SPEAKER_MODEL = (
+    "voxblink2_samresnet100_ft.onnx",
+    "c745571610ae105494a122e0597e5806e3f2e5de5a77e9ba91c915572e41861a",
+)
+MUSE_SPEAKER_INDEX = "https://modelscope.cn/api/v1/datasets/wenet/wespeaker_pretrained_models/oss/tree"
+MUSE_STITCH_RUNTIME = ("torch==2.8.0", "torchaudio==2.8.0", "onnxruntime-gpu==1.22.0", "numpy==2.2.6", "scipy==1.16.1")
 # stack -> (backend, GPU, memory MiB)
 GPU_STACKS = {
     "parakeet": ("nemo-parakeet-tdt", "A100-80GB", 32768),
@@ -145,6 +152,7 @@ GPU_STACKS = {
     "granite": ("granite-speech-vllm", "L4", 32768),
     "sov": ("sov-transcribe-vllm", "H100!", 65536),
     "qwen": ("qwen3-asr", "A100-80GB", 49152),
+    "muse-stitch": ("meta-muse", "L4", 16384),
 }
 if STACK and STACK not in GPU_STACKS:
     raise ValueError(f"DAI_ASR_I18N_MODAL_STACK must be one of {', '.join(sorted(GPU_STACKS))}")
@@ -163,6 +171,28 @@ def _download_snapshot(model: tuple[str, str], target: str, patterns: list[str] 
     from huggingface_hub import snapshot_download
 
     snapshot_download(model[0], revision=model[1], local_dir=target, allow_patterns=patterns)
+
+
+def _download_muse_speaker_model(target: str) -> None:
+    """The official WeSpeaker ONNX file, kept only when its bytes match the pinned checksum."""
+
+    import hashlib
+    import shutil
+    from urllib.request import urlopen
+
+    filename, sha256 = MUSE_SPEAKER_MODEL
+    path = Path(target)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with urlopen(MUSE_SPEAKER_INDEX, timeout=60) as response:
+        listing = json.load(response)
+    entry = next(item for item in listing["Data"] if item["Key"] == filename)
+    temporary = path.with_suffix(".download")
+    with urlopen(entry["Url"], timeout=300) as response, temporary.open("wb") as output:
+        shutil.copyfileobj(response, output)
+    if hashlib.sha256(temporary.read_bytes()).hexdigest() != sha256:
+        temporary.unlink()
+        raise ValueError("Official download differs from the frozen WeSpeaker checkpoint")
+    temporary.replace(path)
 
 
 def _nemo_image(*packages: str) -> modal.Image:
@@ -249,6 +279,24 @@ def _stack_image(stack: str) -> tuple[modal.Image, dict[str, str]]:
             kwargs={"model": GRANITE, "target": path, "patterns": ["*.json", "*.jinja", "*.txt", "model.safetensors"]},
         )
         return image, {"DAI_ASR_I18N_GRANITE_MODEL_PATH": path}
+    if stack == "muse-stitch":
+        # Muse itself is a hosted API; the GPU serves the speaker-embedding model that links mono windows.
+        path = f"/models/{MUSE_SPEAKER_MODEL[0]}"
+        image = (
+            modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
+            .apt_install("ffmpeg", "libsndfile1")
+            .pip_install(
+                *MUSE_STITCH_RUNTIME,
+                "soundfile==0.14.0",
+                "soxr==1.1.0",
+                "librosa==0.11.0",
+                "httpx==0.28.1",
+                "huggingface-hub==1.33.0",
+                *PACKAGE_DEPS,
+            )
+            .run_function(_download_muse_speaker_model, kwargs={"target": path})
+        )
+        return image, {"DAI_ASR_I18N_MUSE_SPEAKER_MODEL": path}
     if stack == "qwen":
         path = "/models/qwen3-asr-1.7b"
         image = (

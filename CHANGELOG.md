@@ -67,6 +67,28 @@
   up to 1,200 s, no output cap (65,536-token context), automatic language detection. A generation that hits the
   context limit fails the request. It was 120 s windows with a 2,048-token cap, which the leaderboard runs never
   used. Run it with `DAI_ASR_I18N_MODAL_STACK=qwen`.
+- Run profiles now send what the leaderboard runs sent (checked against the stored ASR bench v1 redo and v2 requests):
+  - Whisper large v3, Parakeet TDT 0.6B v3, Nemotron 3.5 ASR, Granite Speech 5.0 2B and SOV-Transcribe-1 also run
+    the mixed mono track; gpt-4o-transcribe-diarize also runs ch1 and ch2 (the same request on every channel).
+  - Whisper large v3 uses faster-whisper's temperature fallback schedule (0.0 to 1.0), which applied because the
+    runs passed no temperature. It was a single temperature of 0.0.
+  - pyannote Precision-3 sends only `transcription = false`, as the runs did; the seven other fields are left to the
+    API's defaults.
+  - Scribe v2 and v3: the mono request is the direct request field for field (Scribe v2 now also sends the
+    three-letter language code and the six false flags). ch1 and ch2 get the request the channel runs sent through a
+    LiteLLM gateway, as ElevenLabs received it: `model_id`, the two-letter `language_code` (`tl`, not `fil`),
+    `temperature` 0, `seed` 0, `tag_audio_events` false, and no `diarize` (`separated_channels_request`).
+  - Gemini 3.5 Transcribe and GPT-Transcribe send the approved benchmark locale on ASR bench v1 clips (Gemini
+    `en-US`, `cmn-Hans-CN`, `fil-PH`; GPT `zh-cn`) and the bare language on clips marked `version = "v2"`, as the
+    runs did. GPT-Transcribe sent `zh-cn` on v2 clips too.
+  - Muse Voice Transcribe 1.0 links speakers across the windows of long mono clips with WeSpeaker embeddings
+    (`speaker_stitching = "wespeaker-window-v1"`: samresnet100 ONNX checkpoint pinned by sha256, cosine above 0.5
+    with a 0.05 margin, Hungarian assignment), on an L4 GPU (`DAI_ASR_I18N_MODAL_STACK=muse-stitch`). Windowing
+    starts above 600 s. Long mono without stitching is refused.
+  - Nemotron 3 Diarization runs as the leaderboard did: NeMo Speech cf724ac3 in its own image, bf16 weights and
+    autocast, NeMo's postprocessing bypassed (binarized at 0.5), `chunk_left_context` 0, seed 42 with deterministic
+    cuDNN, and the checkpoint checked by sha256. It was float32 with NeMo's default postprocessing, left context 1
+    and NeMo 00278b0b.
 - The Voxtral backend uploads 16-bit PCM WAV, as its `audio/wav` content type says and as the leaderboard
   runs did. It sent the release FLAC under that label. The samples are unchanged.
 - Nemotron 3.5 Transcribe cleans a partial output kept at the token limit as the leaderboard did: the loop

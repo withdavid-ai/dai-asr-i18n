@@ -23,3 +23,15 @@ language_bias = true
 max_input_s = 600.0
 window_target_factor = 0.98
 windowing = "audio_energy"
+speaker_stitching = "wespeaker-window-v1"
+
+# Mono only, when a clip is windowed: links each window's speakers to earlier windows by voice.
+[parameters.speaker_stitching_details]
+embedding_model = "WeSpeaker VoxBlink2 SimAM-ResNet100 fine-tuned on VoxCeleb2 (voxblink2_samresnet100_ft.onnx)"
+embedding_model_sha256 = "c745571610ae105494a122e0597e5806e3f2e5de5a77e9ba91c915572e41861a"
+runtime = "torch 2.8.0, torchaudio 2.8.0, onnxruntime-gpu 1.22.0 (CUDAExecutionProvider)"
+gpu = "L4"
+features = "kaldi fbank, 80 bins, 25 ms / 10 ms Hamming, no dither, mean-normalized"
+excerpts = "single-speaker parts of each predicted turn, 0.15 s trimmed per edge, 1.5 s to 6.0 s centred, up to 8 per speaker"
+assignment = "Hungarian assignment window by window; join when cosine > 0.5 and beats every alternative by 0.05"
+labels = "speaker0, speaker1, ... in order of first appearance; unlabelled turns stay unlabelled"

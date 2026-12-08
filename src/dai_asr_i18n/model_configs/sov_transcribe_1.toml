@@ -11,7 +11,7 @@ reproducibility = "pinned"
 language_policy = "explicit"
 # The card's seven languages intersected with the benchmark roster (nl is not a benchmark language).
 languages = ["de", "en", "es", "fr", "it", "pt"]
-channels = ["ch1", "ch2"]
+channels = ["ch1", "ch2", "mono"]
 transcribes = true
 diarizes = false
 credentials = []

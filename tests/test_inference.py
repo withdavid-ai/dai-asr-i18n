@@ -146,13 +146,6 @@ def test_diarization_run_configs_preserve_backend_and_access_contracts():
     assert pyannote_precision.model.diarizes is True
     assert pyannote_precision.model.options == {
         "api_endpoint": "https://api.pyannote.ai/v1/diarize",
-        "vadSensitivity": 0.0,
-        "crosstalkSensitivity": 0.0,
-        "turnLevelConfidence": False,
-        "speechProbability": False,
-        "crosstalkProbability": False,
-        "speakerProbability": False,
-        "exclusive": False,
         "transcription": False,
     }
     assert diarizen.model.backend == "diarizen"

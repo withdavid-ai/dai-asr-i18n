@@ -150,24 +150,56 @@ def test_voxtral_rejects_unknown_timestamp_field():
         MistralVoxtralBackend(replace(config, options=options))
 
 
-def _scribe_data(language: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+def _scribe_data(
+    language: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    profile: str = "elevenlabs-scribe-v3",
+    channel: str = "mono",
+    speaker: str | None = "A",
+) -> dict:
     captured: dict = {}
 
     def post(*args, **kwargs):
         captured.update(kwargs)
-        words = [{"type": "word", "text": "hello", "start": 0.0, "end": 0.4, "speaker_id": "A"}]
+        words = [{"type": "word", "text": "hello", "start": 0.0, "end": 0.4, "speaker_id": speaker}]
         return Response({"text": "hello", "language_code": "eng", "words": words})
 
     monkeypatch.setattr("dai_asr_i18n.inference.backends.elevenlabs.require_httpx", lambda: SimpleNamespace(post=post))
     monkeypatch.setattr("dai_asr_i18n.inference.backends.hosted.require_httpx", lambda: SimpleNamespace())
-    backend = ElevenLabsBackend(load_run_config("elevenlabs-scribe-v3").model, credentials={"ELEVENLABS_API_KEY": "x"})
-    backend.transcribe(_audio(tmp_path / "audio.wav"), language=language)
+    backend = ElevenLabsBackend(load_run_config(profile).model, credentials={"ELEVENLABS_API_KEY": "x"})
+    captured["transcript"] = backend.transcribe_channel(
+        _audio(tmp_path / "audio.wav"), language=language, channel=channel
+    )
     return captured["data"]
 
 
-def test_scribe_v3_sends_the_full_leaderboard_request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    assert _scribe_data("en-US", tmp_path, monkeypatch) == {
-        "model_id": "scribe_v3",
+@pytest.mark.parametrize(
+    ("profile", "model"), [("elevenlabs-scribe-v2", "scribe_v2"), ("elevenlabs-scribe-v3", "scribe_v3")]
+)
+@pytest.mark.parametrize("channel", ["ch1", "ch2"])
+@pytest.mark.parametrize(("language", "code"), [("en-US", "en"), ("tl", "tl"), ("zh-CN", "zh")])
+def test_scribe_channels_send_the_gateway_request(profile, model, channel, language, code, tmp_path, monkeypatch):
+    # The ElevenLabs form LiteLLM built from the recorded gateway request: no diarize, the two-letter code as sent.
+    data = _scribe_data(language, tmp_path, monkeypatch, profile=profile, channel=channel, speaker=None)
+    assert data == {
+        "model_id": model,
+        "language_code": code,
+        "temperature": "0",
+        "seed": "0",
+        "tag_audio_events": "false",
+    }
+
+
+@pytest.mark.parametrize(
+    ("profile", "model"), [("elevenlabs-scribe-v2", "scribe_v2"), ("elevenlabs-scribe-v3", "scribe_v3")]
+)
+def test_scribe_mono_sends_the_full_leaderboard_request(
+    profile, model, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    assert _scribe_data("en-US", tmp_path, monkeypatch, profile=profile) == {
+        "model_id": model,
         "language_code": "eng",
         "diarize": "true",
         "timestamps_granularity": "word",

@@ -1,6 +1,9 @@
 # Executable inference run profile.
+# The leaderboard's Muse runs (ASR bench v1 redo and v2, model version suffix muse-stitched-v1): clips over 600 s
+# are windowed on silence, and on mono the windows' speakers are linked by voice (speaker stitching
+# wespeaker-window-v1). Stitching runs the WeSpeaker checkpoint on a CUDA GPU: on Modal, use the muse-stitch stack.
 schema_version = 1
-name = "meta-muse-voice-transcribe-1.0-v1"
+name = "meta-muse-voice-transcribe-1.0-muse-stitched-v1"
 channels = ["ch1", "ch2", "mono"]
 sample_rate_hz = 16000
 
@@ -17,3 +20,4 @@ audio_encoding = "WAV"
 language_bias = true
 max_input_s = 600.0
 window_target_factor = 0.98
+speaker_stitching = "wespeaker-window-v1"
