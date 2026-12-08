@@ -62,6 +62,7 @@ HOSTED_BACKENDS = frozenset(
         "gemini-transcribe",
         "inkling-openrouter",
         "mai-transcribe",
+        "mai-transcribe-2.5",
         "mistral-voxtral",
         "nova-sonic",
         "openai-transcription",

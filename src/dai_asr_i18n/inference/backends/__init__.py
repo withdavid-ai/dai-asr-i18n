@@ -11,6 +11,7 @@ from dai_asr_i18n.inference.backends.gemini import GeminiTranscribeBackend
 from dai_asr_i18n.inference.backends.granite import GraniteSpeechBackend
 from dai_asr_i18n.inference.backends.inkling import InklingOpenRouterBackend
 from dai_asr_i18n.inference.backends.mai import MaiTranscribeBackend
+from dai_asr_i18n.inference.backends.mai_25 import Mai25TranscribeBackend
 from dai_asr_i18n.inference.backends.meta import MetaMuseBackend
 from dai_asr_i18n.inference.backends.mistral import MistralVoxtralBackend
 from dai_asr_i18n.inference.backends.nemo_asr import NemotronStreamingAsrBackend, ParakeetTdtBackend
@@ -34,6 +35,7 @@ __all__ = [
     "GeminiTranscribeBackend",
     "GraniteSpeechBackend",
     "InklingOpenRouterBackend",
+    "Mai25TranscribeBackend",
     "MaiTranscribeBackend",
     "MetaMuseBackend",
     "MistralVoxtralBackend",

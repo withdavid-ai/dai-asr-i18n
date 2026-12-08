@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- MAI-Transcribe-2.5: the `mai-transcribe-2.5` backend, the `mai-transcribe-2.5` run profile and the
+  `mai_transcribe_25` catalog entry. It calls Azure Speech's transcribe API (api-version 2025-10-15) with
+  enhanced mode on model `MAI-Transcribe-2.5`, the clip's language as its locale (Tagalog as `fil`), speaker
+  diarization and word timestamps. `transcribeStyle` is not sent, so the service default applies. Needs
+  `AZURE_SPEECH_KEY` and `AZURE_SPEECH_ENDPOINT`.
 - Hosted API requests make at most 4 attempts (was 6), as in the leaderboard runs' default. Transport errors,
   408, 409, 429 and 5xx are retried; other errors fail at once.
 - Diarization scoring follows the 2026-12-07 leaderboard data. A failed mixed-audio request of a diarizing model
