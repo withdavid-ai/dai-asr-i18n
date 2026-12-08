@@ -19,4 +19,5 @@ endpoint = "https://api.mistral.ai/v1/audio/transcriptions"
 diarize = true
 timestamp_granularities = ["segment"]
 timestamp_field = "timestamp_granularities[]"
-language_hint = false
+language_hint = true
+separated_channels_verbatim = true

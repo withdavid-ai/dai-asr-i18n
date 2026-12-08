@@ -344,8 +344,11 @@ If MAI's phrase text and native words disagree, its speaker-labelled phrase text
 still scored, but timing-dependent scores are unavailable. Empty phrase text uses only
 words actually supplied by MAI. Empty, wordless phrases add no speech activity. Native
 responses and word timestamps are retained unchanged.
-Voxtral's transcript is its speaker segments joined with spaces, as the leaderboard scores it; its
-top-level `text` drops the space where one segment ends and the next begins.
+Voxtral's diarized transcript is its speaker segments joined with spaces, as the leaderboard scores it; its
+top-level `text` drops the space where one segment ends and the next begins. The Voxtral 3.0 profiles
+(`separated_channels_verbatim = true`) send each physical channel a verbatim request without diarization,
+pinned to the clip's language, and score its top-level `text` as returned; the mono mix keeps the diarized,
+language-pinned request, without `verbatim`, which the API does not accept together with `diarize`.
 
 Failed requests remain in `failures.jsonl` and, as on the leaderboard, score as 100% error: every
 reference word or character is a deletion in WER, CER and cpWER, and the row in `scores.jsonl` has

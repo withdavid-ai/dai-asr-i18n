@@ -12,8 +12,11 @@ transcribes = true
 diarizes = true
 
 [model.options]
-# Matches the leaderboard request: no temperature, stream or language fields.
+# The leaderboard's language-pinned requests. Mono mix: model, diarize, segment timestamps and the clip's
+# language. Separated channels: model, language and verbatim=true only, scored on the top-level text (the API
+# does not accept verbatim with diarize). No temperature or stream fields.
 diarize = true
 timestamp_granularities = ["segment"]
 timestamp_field = "timestamp_granularities[]"
-language_hint = false
+language_hint = true
+separated_channels_verbatim = true

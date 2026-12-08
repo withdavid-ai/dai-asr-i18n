@@ -41,6 +41,11 @@
 - The Voxtral backend sends `temperature` and `stream` only when a profile sets them, and takes
   `timestamp_field` (`timestamp_granularities` or `timestamp_granularities[]`). The Voxtral Mini Transcribe 2
   request is unchanged.
+- The Voxtral 3.0 profiles send the leaderboard's language-pinned requests. The mono mix gets `diarize`,
+  segment timestamps and the clip's `language`. With the new `separated_channels_verbatim` option, each
+  physical channel gets only `model`, `language` and `verbatim=true`, with no diarization or timestamps, and is
+  scored on the response's top-level `text`. The API does not accept `verbatim` together with `diarize`, so the
+  mono request has no `verbatim`.
 - The ElevenLabs backend accepts `no_verbatim`, `use_multi_channel`, `use_speaker_library`,
   `detect_speaker_roles`, `webhook`, `file_format` and `language_code_format` (`iso639-1`, the default, or
   `iso639-3`).
@@ -107,8 +112,9 @@ directory written by an earlier version cannot be resumed; start a new one.
   before pooling, and `numerator_uncapped` keeps the raw error count. Edit counts are unchanged. A track is
   one model response: a physical channel, or the whole clip on mixed audio. A dual-channel score is the sum
   of its two capped channels.
-- Voxtral's transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
-  Its top-level `text` drops the space between segments, gluing two words into one.
+- Voxtral's diarized transcript text is its speaker segments joined with spaces, as the leaderboard scores it.
+  Its top-level `text` drops the space between segments, gluing two words into one. A Voxtral 3.0 separated
+  channel has no segments; its top-level `text` is scored as returned.
 - The model catalog (`dai-asr-i18n models`) lists Scribe v2 and pyannote Precision-3, which already had run
   profiles, and is no longer fixed at 16 models. Its version is now `dai-asr-i18n-model-configs-v3`.
 

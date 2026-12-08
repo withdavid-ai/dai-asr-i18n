@@ -31,33 +31,105 @@ def _audio(path: Path) -> Path:
     return path
 
 
-def _voxtral_fields(profile: str, model: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list:
+def _voxtral_call(
+    profile: str,
+    model: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    channel: str = "mono",
+    language: str = "en",
+    response: dict | None = None,
+):
     captured: dict = {}
 
     def post(*args, **kwargs):
         captured.update(kwargs)
         segments = [{"text": "hello", "start": 0.0, "end": 0.4, "speaker_id": "0"}]
-        return Response({"model": model, "text": "hello", "language": "en", "segments": segments})
+        return Response(response or {"model": model, "text": "hello", "language": "en", "segments": segments})
 
     monkeypatch.setattr("dai_asr_i18n.inference.backends.mistral.require_httpx", lambda: SimpleNamespace(post=post))
     monkeypatch.setattr("dai_asr_i18n.inference.backends.hosted.require_httpx", lambda: SimpleNamespace())
     backend = MistralVoxtralBackend(load_run_config(profile).model, credentials={"MISTRAL_API_KEY": "x"})
-    backend.transcribe(_audio(tmp_path / "audio.wav"), language="en")
-    return [(name, value[1]) for name, value in captured["files"] if name != "file"]
+    transcript = backend.transcribe_channel(_audio(tmp_path / "audio.wav"), language=language, channel=channel)
+    return [(name, value[1]) for name, value in captured["files"] if name != "file"], transcript
 
 
-@pytest.mark.parametrize(
-    ("profile", "model"),
-    [
-        ("mistral-voxtral-mini-transcribe-3.0", "voxtral-mini-transcribe-3-0"),
-        ("mistral-voxtral-small-transcribe-3.0", "voxtral-small-transcribe-3-0"),
-    ],
-)
-def test_voxtral_3_sends_only_model_diarize_and_bracketed_timestamps(
+def _voxtral_fields(profile: str, model: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **kwargs) -> list:
+    return _voxtral_call(profile, model, tmp_path, monkeypatch, **kwargs)[0]
+
+
+VOXTRAL_3 = [
+    ("mistral-voxtral-mini-transcribe-3.0", "voxtral-mini-transcribe-3-0"),
+    ("mistral-voxtral-small-transcribe-3.0", "voxtral-small-transcribe-3-0"),
+]
+
+
+@pytest.mark.parametrize(("profile", "model"), VOXTRAL_3)
+def test_voxtral_3_mono_sends_model_diarize_bracketed_timestamps_and_language(
     profile: str, model: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    fields = _voxtral_fields(profile, model, tmp_path, monkeypatch)
-    assert fields == [("model", model), ("diarize", "true"), ("timestamp_granularities[]", "segment")]
+    # The leaderboard's language-pinned mono request: no verbatim, which the API refuses with diarize.
+    fields = _voxtral_fields(profile, model, tmp_path, monkeypatch, language="es-419")
+    assert fields == [
+        ("model", model),
+        ("diarize", "true"),
+        ("timestamp_granularities[]", "segment"),
+        ("language", "es"),
+    ]
+
+
+@pytest.mark.parametrize(("profile", "model"), VOXTRAL_3)
+@pytest.mark.parametrize("channel", ["ch1", "ch2"])
+def test_voxtral_3_separated_channel_sends_model_language_and_verbatim_only(
+    profile: str, model: str, channel: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    raw = {"model": model, "text": " Um, hello  there.", "language": "zh"}
+    fields, transcript = _voxtral_call(
+        profile, model, tmp_path, monkeypatch, channel=channel, language="zh-CN", response=raw
+    )
+    assert fields == [("model", model), ("language", "zh"), ("verbatim", "true")]
+    # Scored on the top-level text exactly as returned, with no invented segments or timing.
+    assert transcript.text == " Um, hello  there."
+    assert transcript.segments == ()
+    assert transcript.metadata["request"]["parameters"] == {"model": model, "language": "zh", "verbatim": "true"}
+
+
+@pytest.mark.parametrize(("profile", "model"), VOXTRAL_3)
+def test_voxtral_3_separated_channel_keeps_an_empty_transcript(
+    profile: str, model: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    raw = {"model": model, "text": "", "language": "en"}
+    _, transcript = _voxtral_call(profile, model, tmp_path, monkeypatch, channel="ch1", response=raw)
+    assert transcript.text == ""
+
+
+def test_voxtral_3_separated_channel_checks_the_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    raw = {"model": "voxtral-small-transcribe-3-0", "text": "hello"}
+    with pytest.raises(ValueError, match="requested model"):
+        _voxtral_call(
+            "mistral-voxtral-mini-transcribe-3.0",
+            "voxtral-mini-transcribe-3-0",
+            tmp_path,
+            monkeypatch,
+            channel="ch1",
+            response=raw,
+        )
+
+
+@pytest.mark.parametrize("channel", ["ch1", "mono"])
+def test_voxtral_mini_2_channels_keep_one_request(channel: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    fields = _voxtral_fields(
+        "mistral-voxtral-mini-transcribe-2", "voxtral-mini-2602", tmp_path, monkeypatch, channel=channel
+    )
+    assert ("verbatim", "true") not in fields and ("diarize", "true") in fields
+
+
+def test_voxtral_rejects_a_non_boolean_separated_channels_verbatim():
+    config = load_run_config("mistral-voxtral-mini-transcribe-3.0").model
+    options = {**config.options, "separated_channels_verbatim": "yes"}
+    with pytest.raises(ValueError, match="separated_channels_verbatim"):
+        MistralVoxtralBackend(replace(config, options=options))
 
 
 def test_voxtral_mini_2_request_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
