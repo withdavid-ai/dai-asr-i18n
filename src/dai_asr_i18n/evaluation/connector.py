@@ -157,13 +157,13 @@ def score_connector_output(clip: BenchmarkClip, transcript: Transcript, channel:
 
 
 def score_failed_task(clip: BenchmarkClip, channel: str, model) -> dict:
-    """Score a failed request as 100% text error, as the leaderboard does; it gets no DER."""
-    result = score_connector_output(clip, Transcript(text=""), channel, model)
-    return {
-        **result,
-        "metrics": {name: value for name, value in result["metrics"].items() if name in TEXT_METRICS},
-        "unavailable": {"diarization": "inference failed"} if channel == "mono" and model.diarizes else {},
-    }
+    """Score a failed request as a prediction of no speech, as the leaderboard does.
+
+    Text is 100% error (every reference unit deleted). On mixed audio a diarizing model also gets
+    DER and JER of 100% (all speech missed, no false alarm or confusion), speaker count accuracy 0
+    and a speaker count error equal to the number of reference speakers.
+    """
+    return score_connector_output(clip, Transcript(text=""), channel, model)
 
 
 def write_run_scores(records: list[dict], destination: Path, failures: Sequence[dict] = ()) -> None:

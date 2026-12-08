@@ -329,9 +329,14 @@ For Scribe, MAI, Gemini and xAI, hypothesis activity comes from their native wor
 timestamps: merge words from the same speaker only when the gap is ≤0.20 seconds.
 Zero-duration words add no activity and do not bridge gaps. Other models retain their
 native speaker segments. This affects DER, JER and speaker-count inputs only; transcript
-text and lexical scoring stay unchanged. Gemini words with reversed timestamps count as
-missing activity, with their text retained for transcript scoring; other invalid timing
-makes the diarization score unavailable.
+text and lexical scoring stay unchanged. On the mixed audio, as on the leaderboard, speech whose
+timing is unusable counts as missed activity and its text is retained for transcript scoring
+(`MIXED_AUDIO_TIMING_POLICY`, applied by `score_sample`): words or segments with reversed
+timestamps are dropped, and when a provider reports incomplete word alignment, only its timed
+words are activity. Gemini has had this rule for reversed words since v1.1; it covers every model
+from the 2026-12-07 leaderboard data. Other invalid timing (negative or non-finite times, missing
+speaker labels) makes the diarization score unavailable. `hypothesis_timeline` validates strictly
+unless called with `missing_invalid=True`.
 For Nemotron 3.5 Transcribe (`provider="nemotron_transcribe35"` or `"nemotron_transcribe35_speakers"`),
 hypothesis activity is the model's own diarization timeline, stored at
 `provider_meta[*].ctc_timestamps.diarization`, as its model card recommends and the leaderboard scores.
@@ -341,7 +346,7 @@ MAI's word annotations must cover each speaker's complete text in order. This va
 allows NFC Unicode equivalence, casefolding, whitespace and punctuation differences;
 it preserves marks, symbols and digits and does not use the scoring normalizer.
 If MAI's phrase text and native words disagree, its speaker-labelled phrase text is
-still scored, but timing-dependent scores are unavailable. Empty phrase text uses only
+still scored, and only the speech its words cover counts as activity for DER, JER and speaker counts. Empty phrase text uses only
 words actually supplied by MAI. Empty, wordless phrases add no speech activity. Native
 responses and word timestamps are retained unchanged.
 Voxtral's diarized transcript is its speaker segments joined with spaces, as the leaderboard scores it; its
@@ -352,7 +357,9 @@ language-pinned request, without `verbatim`, which the API does not accept toget
 
 Failed requests remain in `failures.jsonl` and, as on the leaderboard, score as 100% error: every
 reference word or character is a deletion in WER, CER and cpWER, and the row in `scores.jsonl` has
-`track_status: failure_100`. They get no DER, JER or speaker-count score. A task that fails before
+`track_status: failure_100`. On the mixed audio a diarizing model's failed request is a prediction
+of no speech: DER and JER of 100% (all speech missed, no false alarm or confusion), speaker count
+accuracy 0, and a speaker count error equal to the number of reference speakers. A task that fails before
 its request is sent (for example, unreadable audio) is not scored, and a later successful resume
 replaces the failure.
 Each track's WER, CER and cpWER error count is capped at its reference length (100%), as on the

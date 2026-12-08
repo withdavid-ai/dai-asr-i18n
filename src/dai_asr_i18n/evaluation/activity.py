@@ -10,15 +10,22 @@ WORD_ACTIVITY_MERGE_GAP_S = 0.200
 _BOUNDARY_EPSILON_S = 1e-12
 
 
-def speaker_word_activity(blob: Mapping, *, omit_reversed_words: bool = False) -> tuple[DiarizationSegment, ...]:
+def speaker_word_activity(
+    blob: Mapping, *, omit_reversed_words: bool = False, allow_incomplete_alignment: bool = False
+) -> tuple[DiarizationSegment, ...]:
     """Merge only positive-duration words of the same speaker within 200 ms.
 
     The input's lexical segments are never modified. Words from different speakers
     can overlap. Zero-duration words create no activity and cannot bridge a gap.
-    Only Gemini's explicitly selected policy permits omitting reversed intervals.
+    The mixed-audio timing policy (``hypothesis_timeline``) omits reversed words and
+    uses the timed words of an incomplete alignment; the omitted speech counts as missed.
     """
     for metadata in (blob.get("provider_meta") or {}).values():
-        if isinstance(metadata, Mapping) and metadata.get("word_alignment_complete") is False:
+        if (
+            isinstance(metadata, Mapping)
+            and metadata.get("word_alignment_complete") is False
+            and not allow_incomplete_alignment
+        ):
             raise ValueError("provider word alignment incomplete; lexical transcript retained")
     words = blob.get("words")
     if not isinstance(words, list):

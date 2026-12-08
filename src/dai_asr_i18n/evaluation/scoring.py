@@ -130,7 +130,7 @@ def score_sample(
 
     if condition == "mono" and diarizes:
         try:
-            timeline = hypothesis_timeline(hypothesis, provider=provider)
+            timeline = hypothesis_timeline(hypothesis, provider=provider, missing_invalid=True)
         except (ValueError, TypeError) as error:
             unavailable["diarization"] = str(error)
         else:

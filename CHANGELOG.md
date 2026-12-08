@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Diarization scoring follows the 2026-12-07 leaderboard data. A failed mixed-audio request of a diarizing model
+  now scores as a prediction of no speech: DER and JER 100% (all speech missed), speaker count accuracy 0 and a
+  speaker count error equal to the number of reference speakers. Before, it had no diarization score. And
+  `score_sample` applies the Gemini timing rule to every model on the mixed audio (`MIXED_AUDIO_TIMING_POLICY`):
+  reversed words and segments count as missed speech, and when a provider reports incomplete word alignment (MAI's
+  phrase text not covered by its words) only its timed words are activity. Before, both made DER unavailable.
+  `hypothesis_timeline` keeps strict validation unless called with `missing_invalid=True`.
 - Inkling through OpenRouter: the `inkling-openrouter` backend, the `inkling-openrouter` run profile and the `inkling`
   catalog entry. It sends the leaderboard run's request (verbatim prompt naming the clip's language, 16 kHz mono
   WAV, `temperature` 0, `max_tokens` 4096, reasoning off, zero-data-retention endpoints only) and splits clips

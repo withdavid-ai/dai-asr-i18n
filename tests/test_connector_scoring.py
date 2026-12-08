@@ -96,12 +96,20 @@ def test_failed_requests_score_as_full_error_until_a_resume_succeeds(tmp_path):
     assert next(r for r in rows if r["result"]["condition"] == "dual")["result"]["metrics"]["wer"]["value"] == 0.5
 
 
-def test_failed_mixed_audio_requests_get_full_text_error_and_no_der(tmp_path):
+def test_failed_mixed_audio_requests_score_as_no_speech(tmp_path):
     clip = load_selection(_dataset(tmp_path / "data")).clips[0]
     result = score_failed_task(clip, "mono", load_run_config("openai-gpt-4o-transcribe-diarize").model)
-    assert result["metrics"]["cpwer"]["value"] == 1
-    assert set(result["metrics"]) <= {"wer", "cer", "cpwer"}
-    assert result["unavailable"] == {"diarization": "inference failed"}
+    metrics = result["metrics"]
+    assert metrics["cpwer"]["value"] == 1
+    assert result["unavailable"] == {}
+    der = metrics["der_forced"]
+    assert der["denominator"] > 0 and der["numerator"] == der["denominator"] and der["value"] == 1
+    assert metrics["der_forced_miss"]["numerator"] == der["denominator"]
+    assert metrics["der_forced_fa"]["numerator"] == metrics["der_forced_conf"]["numerator"] == 0
+    assert metrics["jer_forced"]["value"] == 1
+    assert (metrics["sca"]["numerator"], metrics["sca"]["value"]) == (0, 0)
+    speakers = metrics["jer_forced"]["denominator"]
+    assert (metrics["spk_count_mae"]["numerator"], metrics["spk_count_mae"]["value"]) == (speakers, speakers)
 
 
 def test_run_text_errors_are_capped_at_the_reference_length(tmp_path):
@@ -371,7 +379,7 @@ def test_existing_manifest_runs_without_segment_text_or_schema_migration(tmp_pat
 
 
 @pytest.mark.parametrize("explicit_flag", [False, True])
-def test_partial_word_annotations_preserve_cpwer_and_make_der_unavailable(tmp_path, explicit_flag):
+def test_partial_word_annotations_preserve_cpwer_and_count_untimed_speech_as_missed(tmp_path, explicit_flag):
     clip = load_selection(_dataset(tmp_path / "data")).clips[0]
     transcript = Transcript(
         text="hello world",
@@ -386,8 +394,11 @@ def test_partial_word_annotations_preserve_cpwer_and_make_der_unavailable(tmp_pa
     model = load_run_config("mai-transcribe-2").model
     result = score_connector_output(clip, transcript, "mono", model)
     assert result["metrics"]["cpwer"]["value"] == 0
-    assert "der_forced" not in result["metrics"]
-    assert any("incomplete" in str(reason) for reason in result["unavailable"].values())
+    assert result["unavailable"] == {}
+    # Only the timed word is activity; the untimed "world" is missed speech, never a false alarm.
+    der = result["metrics"]["der_forced"]
+    assert 0 < result["metrics"]["der_forced_miss"]["numerator"] <= der["numerator"]
+    assert der["value"] < 1
     empty = score_connector_output(clip, Transcript(text=""), "mono", model)
     assert empty["metrics"]["der_forced"]["value"] == 1
 
@@ -405,10 +416,11 @@ def test_mai_partial_text_guard_does_not_change_other_word_provider_scoring(tmp_
     )
     # This synthetic disagreement exercises scope only. Other adapters retain
     # their existing text/timing validation policy; MAI gets the new stream check.
+    # Under the mixed-audio timing policy MAI's untimed text is missed speech, as for every word provider.
     unchanged = score_connector_output(clip, transcript, "mono", load_run_config(profile).model)
     guarded = score_connector_output(clip, transcript, "mono", load_run_config("mai-transcribe-2").model)
     assert "der_forced" in unchanged["metrics"]
-    assert "der_forced" not in guarded["metrics"]
+    assert guarded["metrics"]["der_forced"] == unchanged["metrics"]["der_forced"]
     assert "cpwer" in guarded["metrics"]
 
 

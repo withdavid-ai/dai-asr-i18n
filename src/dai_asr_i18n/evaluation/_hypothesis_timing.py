@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 PROTOCOL = "gemini-invalid-words-missing-v1"
+# Every provider on mixed audio, from 2026-12-07: unusable timing counts as missed speech (see hypothesis_timeline).
+MIXED_AUDIO_PROTOCOL = "invalid-timing-missing-v2"
 MODEL = "gemini_transcribe"
 
 
@@ -63,15 +65,29 @@ def _hyp_by_speaker(blob: dict) -> dict[str, str]:
     return out
 
 
-def _validate_hypothesis_word_timing(blob: dict) -> None:
-    """Do not let grouping hide an invalid provider word inside a valid speaker turn."""
+def is_reversed(item: dict) -> bool:
+    """A finite, nonnegative interval whose end precedes its start."""
+    start, end = item.get("start_ms"), item.get("end_ms")
+    numeric = all(
+        not isinstance(t, bool) and isinstance(t, (int, float)) and math.isfinite(t) and t >= 0 for t in (start, end)
+    )
+    return numeric and end < start
+
+
+def _validate_hypothesis_word_timing(blob: dict, *, missing_invalid: bool = False) -> None:
+    """Do not let grouping hide an invalid provider word inside a valid speaker turn.
+
+    With ``missing_invalid``, reversed words and a report of incomplete word alignment are accepted.
+    """
 
     for channel_blob in blob.get("physical_channel_blobs", []):
-        _validate_hypothesis_word_timing(channel_blob)
+        _validate_hypothesis_word_timing(channel_blob, missing_invalid=missing_invalid)
     for metadata in (blob.get("provider_meta") or {}).values():
-        if isinstance(metadata, dict) and metadata.get("word_alignment_complete") is False:
+        if isinstance(metadata, dict) and metadata.get("word_alignment_complete") is False and not missing_invalid:
             raise ValueError("provider word alignment incomplete; lexical transcript retained")
     for word in blob.get("words") or []:
+        if missing_invalid and is_reversed(word):
+            continue
         TimedText(str(word.get("channel_index", "")), word.get("start_ms"), word.get("end_ms"), "")
 
     # Legacy text-only responses were represented as a transcript at [0, 0].
@@ -88,11 +104,15 @@ def _validate_hypothesis_word_timing(blob: dict) -> None:
                 raise ValueError("text-only hypothesis has no usable timestamp interval")
 
 
-def _hyp_timeline(blob: dict) -> list[tuple[str, float, float]]:
-
-    _validate_hypothesis_word_timing(blob)
+def _hyp_timeline(blob: dict, *, missing_invalid: bool = False) -> list[tuple[str, float, float]]:
+    """Native segments as activity; with ``missing_invalid``, reversed segments are omitted (missed speech)."""
+    _validate_hypothesis_word_timing(blob, missing_invalid=missing_invalid)
     segs = ((blob or {}).get("verbatim") or {}).get("segments") or []
-    intervals = [TimedText(_speaker_label(s), s.get("start_ms"), s.get("end_ms"), "") for s in segs]
+    intervals = [
+        TimedText(_speaker_label(s), s.get("start_ms"), s.get("end_ms"), "")
+        for s in segs
+        if not (missing_invalid and is_reversed(s))
+    ]
     return [(i.speaker, i.start_s, i.end_s) for i in intervals]
 
 
@@ -180,7 +200,7 @@ def parse_response(raw: dict, language: str, *, require_speakers: bool = True) -
     }
 
 
-def gemini_timeline(blob):
+def gemini_timeline(blob, *, allow_incomplete_alignment: bool = False):
     """Validate a legacy connector artifact and derive bounded native-word activity.
 
     Original speaker-turn boundaries verify identity only; they do not define
@@ -196,7 +216,7 @@ def gemini_timeline(blob):
     channel, value = next(iter(metadata.items()))
     if not isinstance(value, dict) or not isinstance(value.get("response"), dict):
         raise ValueError("Gemini timing policy requires the original provider response")
-    if value.get("word_alignment_complete") is False:
+    if value.get("word_alignment_complete") is False and not allow_incomplete_alignment:
         raise ValueError("Incomplete Gemini word timing is outside the reversed-word policy")
     try:
         words = parse_response(value["response"], "", require_speakers=True)["words"]

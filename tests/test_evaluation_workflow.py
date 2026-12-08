@@ -42,9 +42,19 @@ def test_successful_empty_hypothesis_is_all_miss():
     assert result["metrics"]["spk_count_mae"]["value"] == 2
 
 
-def test_invalid_timestamps_do_not_remove_lexical_metrics():
+def test_reversed_timestamps_count_as_missed_speech_and_keep_lexical_metrics():
     result = score_sample(
         reference(), blob("one two", start=2000, end=1000), condition="mono", transcribes=True, diarizes=True
+    )
+    assert "cpwer" in result["metrics"]
+    assert result["unavailable"] == {}
+    der = result["metrics"]["der_forced"]
+    assert der["value"] == 1 and result["metrics"]["der_forced_miss"]["numerator"] == der["denominator"]
+
+
+def test_negative_timestamps_still_make_diarization_unavailable():
+    result = score_sample(
+        reference(), blob("one two", start=-5, end=1000), condition="mono", transcribes=True, diarizes=True
     )
     assert "cpwer" in result["metrics"]
     assert "der_forced" not in result["metrics"]
