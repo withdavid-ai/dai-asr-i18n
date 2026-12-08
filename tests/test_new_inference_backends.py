@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.metadata
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 import soundfile as sf
 
 from dai_asr_i18n.inference import load_run_config
+from dai_asr_i18n.inference.backends import _qwen_runtime as qwen_runtime
 from dai_asr_i18n.inference.backends.meta import MetaMuseBackend
 from dai_asr_i18n.inference.backends.mistral import MistralVoxtralBackend
 from dai_asr_i18n.inference.backends.qwen import Qwen3AsrBackend
@@ -241,70 +243,134 @@ def test_xai_accepts_explicit_empty_transcript_without_words(
     assert result.segments == ()
 
 
-def test_qwen_backend_loads_pinned_local_path_and_auto_detects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    calls: dict = {}
+def _fake_qwen(monkeypatch: pytest.MonkeyPatch, *, finish_reason: str = "stop", versions: dict | None = None) -> dict:
+    """The author toolkit's vLLM wrapper, recording what the backend asks of it."""
+
+    calls: dict = {"generate": 0}
+
+    class Llm:
+        def collective_rpc(self, name, timeout):
+            calls["rpc"] = name
+            return [{"encoder_backend": "FLASH_ATTN"}]
+
+        def generate(self, *args, **kwargs):
+            calls["generate"] += 1
+            completion = SimpleNamespace(
+                finish_reason=finish_reason, stop_reason=None, token_ids=[1, 2, 3], text="language English<asr_text>hi"
+            )
+            return [SimpleNamespace(finished=True, outputs=[completion])]
 
     class Model:
+        sampling_params = "greedy"
+
         @classmethod
-        def from_pretrained(cls, path, **kwargs):
-            calls.update(path=path, **kwargs)
-            return cls()
+        def LLM(cls, **kwargs):  # noqa: N802 - the author's constructor name
+            calls["llm"] = kwargs
+            model = cls()
+            model.model = Llm()
+            return model
 
-        def transcribe(self, **kwargs):
-            calls["transcribe"] = kwargs
-            return [SimpleNamespace(text="hello", language="English")]
+        def transcribe(self, audio, language):
+            calls["transcribe"] = {"audio": audio, "language": language}
+            self.model.generate([audio])
+            return [SimpleNamespace(text="hi", language="English")]
 
+    pinned = {**qwen_runtime.PACKAGES, **(versions or {})}
+    real_version = importlib.metadata.version
+    monkeypatch.setattr("importlib.metadata.version", lambda name: pinned.get(name) or real_version(name))
     monkeypatch.setitem(
         sys.modules,
         "torch",
-        SimpleNamespace(bfloat16="bf16", cuda=SimpleNamespace(is_available=lambda: True)),
+        SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True), version=SimpleNamespace(cuda="12.8")),
     )
     monkeypatch.setitem(sys.modules, "qwen_asr", SimpleNamespace(Qwen3ASRModel=Model))
+    monkeypatch.setitem(
+        sys.modules, "qwen_asr.inference.utils", SimpleNamespace(parse_asr_output=lambda raw: ("English", "partial"))
+    )
     monkeypatch.setenv("DAI_ASR_I18N_QWEN_MODEL_PATH", "/models/pinned")
-    monkeypatch.setattr("importlib.metadata.version", lambda _: "0.0.6")
+    return calls
+
+
+def test_qwen_sends_the_whole_file_to_the_leaderboard_vllm_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    calls = _fake_qwen(monkeypatch)
     backend = Qwen3AsrBackend(load_run_config("qwen3-asr-1.7b").model)
     assert backend.preflight()["ok"] is True
-    assert backend.identity["model_loading_policy"] == "pinned-snapshot-v1"
-    assert calls == {}
-    result = backend.transcribe(_audio(tmp_path / "audio.wav"), language="en")
-    assert calls["path"] == "/models/pinned"
-    assert calls["transcribe"]["language"] is None
-    assert result.text == "hello"
+    assert "llm" not in calls
+    # 300 s: windowed runs cut this; the leaderboard's runtime sends it in one request.
+    audio = _audio(tmp_path / "long.wav", duration_s=300.0)
+
+    result = backend.transcribe(audio, language="en")
+
+    assert calls["llm"] == {
+        "model": "/models/pinned",
+        "dtype": "bfloat16",
+        "max_new_tokens": None,
+        "max_model_len": 65536,
+        "max_num_batched_tokens": 65536,
+        "max_inference_batch_size": 1,
+        "gpu_memory_utilization": 0.8,
+        "worker_extension_cls": "dai_asr_i18n.inference.backends._qwen_runtime.QwenWorkerExtension",
+    }
+    assert calls["rpc"] == "inspect_qwen_runtime"
+    assert calls["transcribe"] == {"audio": str(audio), "language": None}
+    assert calls["generate"] == 1
+    assert result.text == "hi"
+    assert result.metadata["detected_language"] == "English"
+    assert result.metadata["generation"]["finish_reason"] == "stop"
+    assert result.metadata["runtime"]["version"] == "qwen-vllm-whole-v1"
 
 
-def test_qwen_backend_downloads_the_configured_revision_when_no_local_snapshot(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
-    calls: dict = {}
+def test_qwen_limit_hit_fails_and_keeps_the_partial_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _fake_qwen(monkeypatch, finish_reason="length")
+    backend = Qwen3AsrBackend(load_run_config("qwen3-asr-1.7b").model)
 
-    class Model:
-        @classmethod
-        def from_pretrained(cls, path, **kwargs):
-            calls.update(path=path, **kwargs)
-            return cls()
+    with pytest.raises(qwen_runtime.QwenGenerationLimitError, match="finish_reason=length") as failure:
+        backend.transcribe(_audio(tmp_path / "loop.wav"), language="en")
 
-        def transcribe(self, **kwargs):
-            return [SimpleNamespace(text="hello", language="English")]
+    assert failure.value.partial_text == "partial"
+    assert failure.value.record["output_tokens"] == 3
+
+
+def test_qwen_refuses_a_runtime_other_than_the_leaderboards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    calls = _fake_qwen(monkeypatch, versions={"qwen-asr": "0.0.6"})
+    backend = Qwen3AsrBackend(load_run_config("qwen3-asr-1.7b").model)
+
+    assert backend.preflight()["ok"] is False
+    with pytest.raises(RuntimeError, match="package drift"):
+        backend.transcribe(_audio(tmp_path / "audio.wav"), language="en")
+    assert "llm" not in calls
+
+
+def test_qwen_refuses_audio_over_the_toolkit_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    calls = _fake_qwen(monkeypatch)
+    path = tmp_path / "long.wav"
+    sf.write(path, np.zeros(1_000 * 1_201, dtype=np.float32), 1_000, subtype="PCM_16")
+
+    with pytest.raises(ValueError, match=r"\(0, 1200.0\] seconds"):
+        Qwen3AsrBackend(load_run_config("qwen3-asr-1.7b").model).transcribe(path, language="en")
+    assert "llm" not in calls
+
+
+def test_qwen_downloads_the_configured_revision_when_no_local_snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    calls = _fake_qwen(monkeypatch)
+    monkeypatch.delenv("DAI_ASR_I18N_QWEN_MODEL_PATH")
 
     def snapshot_download(model_id, *, revision):
         calls["snapshot"] = (model_id, revision)
         return "/cache/qwen-pinned"
 
-    monkeypatch.setitem(
-        sys.modules,
-        "torch",
-        SimpleNamespace(bfloat16="bf16", cuda=SimpleNamespace(is_available=lambda: True)),
-    )
-    monkeypatch.setitem(sys.modules, "qwen_asr", SimpleNamespace(Qwen3ASRModel=Model))
-    monkeypatch.delenv("DAI_ASR_I18N_QWEN_MODEL_PATH", raising=False)
     monkeypatch.setattr("huggingface_hub.snapshot_download", snapshot_download)
     config = load_run_config("qwen3-asr-1.7b").model
 
-    result = Qwen3AsrBackend(config).transcribe(_audio(tmp_path / "audio.wav"), language="en")
+    Qwen3AsrBackend(config).transcribe(_audio(tmp_path / "audio.wav"), language="en")
 
-    assert calls["snapshot"] == (config.model_id, config.revision)
-    assert calls["path"] == "/cache/qwen-pinned"
-    assert result.text == "hello"
+    assert calls["snapshot"] == ("Qwen/Qwen3-ASR-1.7B", "7278e1e70fe206f11671096ffdd38061171dd6e5")
+    assert calls["llm"]["model"] == "/cache/qwen-pinned"
+
+
+def test_qwen_runtime_check_rejects_an_attention_fallback():
+    with pytest.raises(RuntimeError, match="fell back"):
+        qwen_runtime.validate_attention({"encoder_backend": "FLASH_ATTN", "layer_backends": ["FLASH_ATTN", "SDPA"]})
 
 
 def test_qwen_backend_rejects_an_unpinned_model_config():

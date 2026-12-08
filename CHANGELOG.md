@@ -61,12 +61,17 @@
 - New `aws` extra for Nova 2 Sonic (Bedrock bidirectional streaming; Python 3.12 or later).
 - `deploy/modal_run.py` dispatches the new hosted backends, and builds one open-weight GPU image per run
   with `DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite`,
-  `sov`).
+  `sov`, `qwen`).
+- Qwen3-ASR-1.7B runs as the leaderboard did (`qwen-vllm-whole-v1`): the author's vLLM image pinned by digest
+  (torch 2.9.1, vLLM 0.14.0, qwen-asr 0.0.4, transformers 4.57.6) on an A100-80GB, one request per whole file
+  up to 1,200 s, no output cap (65,536-token context), automatic language detection. A generation that hits the
+  context limit fails the request. It was 120 s windows with a 2,048-token cap, which the leaderboard runs never
+  used. Run it with `DAI_ASR_I18N_MODAL_STACK=qwen`.
 - The Voxtral backend uploads 16-bit PCM WAV, as its `audio/wav` content type says and as the leaderboard
   runs did. It sent the release FLAC under that label. The samples are unchanged.
 - Nemotron 3.5 Transcribe cleans a partial output kept at the token limit as the leaderboard did: the loop
   guardrail on the raw output, then tags removed. Complete outputs keep their order (tags, then the guardrail).
-- Long-clip windowing (Granite, Nova Sonic, SOV, Qwen, Muse) now gives the windows the leaderboard runs sent. The
+- Long-clip windowing (Granite, Nova Sonic, SOV, Muse) now gives the windows the leaderboard runs sent. The
   clip is mixed to mono and resampled to 16 kHz (soxr HQ, as `librosa.resample` does) before the cuts are
   planned, and each window is written from that audio; it was cut at the native rate and resampled per window.
   When no pause lies between 15 s and the window limit, the cut goes to the latest earlier pause; it was a cut

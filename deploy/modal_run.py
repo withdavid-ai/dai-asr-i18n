@@ -84,7 +84,6 @@ base_dependencies = (
     .env(
         {
             "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
-            "DAI_ASR_I18N_MODAL_QWEN": "0",
             **SOURCE_ENV,
         }
     )
@@ -96,50 +95,6 @@ whisper_image = base_dependencies.uv_pip_install(
     "faster-whisper==1.2.1",
     "tokenizers==0.23.2",
 ).add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
-
-QWEN_MODEL_ID = "Qwen/Qwen3-ASR-1.7B"
-QWEN_MODEL_REVISION = "7278e1e70fe206f11671096ffdd38061171dd6e5"
-QWEN_MODEL_PATH = "/models/qwen3-asr-1.7b"
-
-
-def _download_qwen_model() -> None:
-    from huggingface_hub import snapshot_download
-
-    snapshot_download(QWEN_MODEL_ID, revision=QWEN_MODEL_REVISION, local_dir=QWEN_MODEL_PATH)
-
-
-ENABLE_QWEN = os.environ.get("DAI_ASR_I18N_MODAL_QWEN") == "1"
-if ENABLE_QWEN:
-    qwen_image = (
-        modal.Image.from_registry("nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04", add_python="3.12")
-        .apt_install("build-essential", "ffmpeg", "libsndfile1", "sox")
-        .pip_install(
-            "torch",
-            "qwen-asr==0.0.6",
-            "huggingface-hub==0.36.0",
-            "indic-nlp-library==0.92",
-            "jiwer==4.0.0",
-            "librosa==0.11.0",
-            "more-itertools==11.1.0",
-            "numpy==2.4.6",
-            "opencc==1.4.2",
-            "rapidfuzz==3.14.6",
-            "regex==2026.6.28",
-            "soundfile==0.14.0",
-            "soxr==1.1.0",
-            "whisper-normalizer==0.1.12",
-        )
-        .run_function(_download_qwen_model)
-        .env(
-            {
-                "DAI_ASR_I18N_MODAL_SECRETS": ",".join(SECRET_NAMES),
-                "DAI_ASR_I18N_MODAL_QWEN": "1",
-                "DAI_ASR_I18N_QWEN_MODEL_PATH": QWEN_MODEL_PATH,
-                **SOURCE_ENV,
-            }
-        )
-        .add_local_dir("src/dai_asr_i18n", remote_path="/root/dai_asr_i18n")
-    )
 
 
 # Open-weight GPU stacks. Each builds a large image, so a deploy builds at most one:
@@ -178,6 +133,9 @@ COHERE = ("CohereLabs/cohere-transcribe-03-2026", "d552dadc2922ba6f6c1f994f8db90
 GRANITE = ("ibm-granite/granite-speech-5.0-2b", "981601698173ac1a71fe6838b127d8e54f8cf682")
 SOV = ("salesforce-sovereign-intelligence/SOV-Transcribe-1", "505d8fae243924c0d8acdc622f7f0abab344eba3")
 NEMO_VENV = "/opt/nemo-speech/.venv"
+# Qwen3-ASR: the leaderboard's runtime qwen-vllm-whole-v1 (src/dai_asr_i18n/inference/backends/_qwen_runtime.py).
+QWEN = ("Qwen/Qwen3-ASR-1.7B", "7278e1e70fe206f11671096ffdd38061171dd6e5")
+QWEN_IMAGE = "qwenllm/qwen3-asr@sha256:fb75b775f089e06e5a1aaebffd421e37505cc630d50c86d889d95ffa45a7e16a"
 # stack -> (backend, GPU, memory MiB)
 GPU_STACKS = {
     "parakeet": ("nemo-parakeet-tdt", "A100-80GB", 32768),
@@ -186,6 +144,7 @@ GPU_STACKS = {
     "cohere": ("cohere-transcribe-vllm", "L4", 32768),
     "granite": ("granite-speech-vllm", "L4", 32768),
     "sov": ("sov-transcribe-vllm", "H100!", 65536),
+    "qwen": ("qwen3-asr", "A100-80GB", 49152),
 }
 if STACK and STACK not in GPU_STACKS:
     raise ValueError(f"DAI_ASR_I18N_MODAL_STACK must be one of {', '.join(sorted(GPU_STACKS))}")
@@ -290,6 +249,21 @@ def _stack_image(stack: str) -> tuple[modal.Image, dict[str, str]]:
             kwargs={"model": GRANITE, "target": path, "patterns": ["*.json", "*.jinja", "*.txt", "model.safetensors"]},
         )
         return image, {"DAI_ASR_I18N_GRANITE_MODEL_PATH": path}
+    if stack == "qwen":
+        path = "/models/qwen3-asr-1.7b"
+        image = (
+            # The author's vLLM image, as the leaderboard ran it. The package's own dependencies go in constrained to
+            # the image's versions, so torch, vLLM, qwen-asr and transformers stay as pinned (the backend checks).
+            modal.Image.from_registry(QWEN_IMAGE)
+            .run_commands(
+                "python -m pip list --format=freeze > /tmp/qwen-runtime-constraints.txt",
+                "python -m pip install -c /tmp/qwen-runtime-constraints.txt "
+                + " ".join(f"'{package}'" for package in PACKAGE_DEPS),
+            )
+            .run_function(_download_snapshot, kwargs={"model": QWEN, "target": path})
+        )
+        # PYTHONPATH: vLLM's worker imports the runtime checks (QwenWorkerExtension) from the package.
+        return image, {"DAI_ASR_I18N_QWEN_MODEL_PATH": path, "PYTHONPATH": "/root"}
     path = "/models/sov-transcribe-1"
     image = _vllm_image(
         "13.0.3",
@@ -457,28 +431,6 @@ def run_gpu_shard(
     return _run_shard(dataset_root, config_name, run_name, languages, sample_ids, shard_index, shard_count)
 
 
-if ENABLE_QWEN:
-
-    @app.function(
-        image=qwen_image,
-        gpu="A10G",
-        secrets=secrets,
-        volumes={MOUNT: volume},
-        timeout=24 * 60 * 60,
-        max_containers=32,
-    )
-    def run_qwen_shard(
-        dataset_root: str,
-        config_name: str,
-        run_name: str,
-        languages: tuple[str, ...],
-        sample_ids: tuple[str, ...],
-        shard_index: int,
-        shard_count: int,
-    ) -> dict[str, object]:
-        return _run_shard(dataset_root, config_name, run_name, languages, sample_ids, shard_index, shard_count)
-
-
 if STACK:
     _stack_backend, _stack_gpu, _stack_memory = GPU_STACKS[STACK]
 
@@ -555,11 +507,7 @@ def main(
         print(json.dumps({"dataset_root": dataset_root, "prepared_all": prepare_all}, indent=2))
         return
     backend = selected_config.model.backend
-    if backend == "qwen3-asr":
-        if not ENABLE_QWEN:
-            raise ValueError("Qwen runs require DAI_ASR_I18N_MODAL_QWEN=1")
-        function = run_qwen_shard
-    elif backend == "faster-whisper":
+    if backend == "faster-whisper":
         function = run_gpu_shard
     elif backend in {stack_backend for stack_backend, _gpu, _memory in GPU_STACKS.values()}:
         stack = next(name for name, (stack_backend, _gpu, _memory) in GPU_STACKS.items() if stack_backend == backend)

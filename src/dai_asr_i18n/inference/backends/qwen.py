@@ -1,16 +1,32 @@
-"""Local Qwen3-ASR backend."""
+"""Qwen3-ASR as the leaderboard ran it: the author's vLLM runtime, one request per whole file (`qwen-vllm-whole-v1`).
+
+See `_qwen_runtime` for the pinned runtime. The file goes to the author toolkit as stored (it loads and resamples it);
+nothing is windowed. The language is detected, as in the author's evaluation; the benchmark language only labels the
+result. A generation that stops at the context limit fails the request (scored as a failure, as on the leaderboard);
+its author-parsed partial text is kept on the error as evidence.
+"""
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
+import math
 import os
+import platform
 from pathlib import Path
 
+from dai_asr_i18n.inference.backends import _qwen_runtime as runtime
 from dai_asr_i18n.inference.base import InferenceBackend, Transcript
 from dai_asr_i18n.inference.config import ModelConfig
-from dai_asr_i18n.inference.windowing import planned_audio_windows, stitch_transcripts
 
-_OPTIONS = {"max_new_tokens", "language_hint", "max_input_s", "window_target_factor"}
+_OPTIONS = {"runtime_version", "max_input_s", "max_model_len"}
+
+
+def _package_version(name: str) -> str | None:
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return None
 
 
 class Qwen3AsrBackend(InferenceBackend):
@@ -22,21 +38,28 @@ class Qwen3AsrBackend(InferenceBackend):
         unknown = set(config.options) - _OPTIONS
         if unknown:
             raise ValueError(f"unsupported Qwen3-ASR options: {', '.join(sorted(unknown))}")
+        expected = {
+            "runtime_version": runtime.RUNTIME_VERSION,
+            "max_input_s": runtime.MAX_INPUT_S,
+            "max_model_len": runtime.MAX_MODEL_LEN,
+        }
+        for key, value in expected.items():
+            if key in config.options and config.options[key] != value:
+                raise ValueError(f"Qwen3-ASR option {key} must be {value!r}, the leaderboard runtime's")
+        if (config.model_id, config.revision) != (runtime.MODEL_ID, runtime.MODEL_REVISION):
+            raise ValueError(f"Qwen3-ASR runs {runtime.MODEL_ID}@{runtime.MODEL_REVISION}, the leaderboard checkpoint")
         self.config = config
         self._model = None
-
-    @staticmethod
-    def _version() -> str | None:
-        try:
-            return importlib.metadata.version("qwen-asr")
-        except importlib.metadata.PackageNotFoundError:
-            return None
+        self._generator: runtime.CheckedGenerator | None = None
+        self._runtime: dict[str, object] | None = None
 
     @property
     def identity(self) -> dict[str, object]:
         return {
             "backend": self.config.backend,
-            "backend_version": self._version(),
+            "backend_version": _package_version("qwen-asr"),
+            "runtime_version": runtime.RUNTIME_VERSION,
+            "runtime_image": runtime.IMAGE,
             "provider": "Qwen",
             "model_id": self.config.model_id,
             "model_revision": self.config.revision,
@@ -51,13 +74,14 @@ class Qwen3AsrBackend(InferenceBackend):
         }
 
     def preflight(self) -> dict[str, object]:
+        packages = {name: _package_version(name) for name in runtime.PACKAGES}
         try:
-            import qwen_asr  # noqa: F401
+            runtime.validate_packages(packages)
             import torch
-        except ImportError:
+        except (ImportError, RuntimeError) as error:
             return {
                 "ok": False,
-                "error": "Qwen3-ASR inference requires qwen-asr and torch",
+                "error": f"Qwen3-ASR needs the leaderboard runtime: {error}",
                 "identity": self.identity,
             }
         device_ok = not self.config.device.startswith("cuda") or torch.cuda.is_available()
@@ -74,32 +98,66 @@ class Qwen3AsrBackend(InferenceBackend):
                 from huggingface_hub import snapshot_download
                 from qwen_asr import Qwen3ASRModel
             except ImportError as error:
-                raise ValueError("Qwen3-ASR inference requires huggingface-hub, qwen-asr, and torch") from error
+                raise ValueError("Qwen3-ASR inference requires the leaderboard runtime (qwen-asr on vLLM)") from error
+            packages = {name: _package_version(name) for name in runtime.PACKAGES}
+            runtime.validate_packages(packages)
             model_path = os.environ.get("DAI_ASR_I18N_QWEN_MODEL_PATH")
             if model_path is None:
                 model_path = snapshot_download(self.config.model_id, revision=self.config.revision)
-            self._model = Qwen3ASRModel.from_pretrained(
-                model_path,
-                dtype=torch.bfloat16,
-                device_map=self.config.device,
-                max_new_tokens=int(self.config.options.get("max_new_tokens", 2048)),
-            )
+            model = Qwen3ASRModel.LLM(model=model_path, **runtime.llm_settings())
+            workers = model.model.collective_rpc("inspect_qwen_runtime", timeout=60)
+            if len(workers) != 1:
+                raise RuntimeError(f"Expected one Qwen GPU worker, got {len(workers)}")
+            self._generator = runtime.CheckedGenerator(model.model)
+            model.model = self._generator
+            self._runtime = {
+                "version": runtime.RUNTIME_VERSION,
+                "base_image": runtime.IMAGE,
+                "model_id": runtime.MODEL_ID,
+                "model_revision": runtime.MODEL_REVISION,
+                "packages": packages,
+                "python": platform.python_version(),
+                "cuda": torch.version.cuda,
+                "workers": workers,
+                "sampling_params": str(getattr(model, "sampling_params", None)),
+                **{key: value for key, value in runtime.llm_settings().items() if key != "worker_extension_cls"},
+            }
+            self._model = model
         return self._model
 
-    def _transcribe_one(self, audio_path: Path, language: str | None) -> Transcript:
-        result = self._load().transcribe(audio=str(audio_path), language=None)[0]
-        return Transcript(
-            text=str(result.text).strip(),
-            language=language,
-            metadata={"detected_language": getattr(result, "language", None)},
-        )
-
     def transcribe(self, audio_path: Path, *, language: str | None) -> Transcript:
-        maximum = float(self.config.options.get("max_input_s", 120.0))
-        factor = float(self.config.options.get("window_target_factor", 0.98))
-        with planned_audio_windows(audio_path, max_input_s=maximum, target_factor=factor) as windows:
-            results = [(window, self._transcribe_one(window.path, language)) for window in windows]
-        return results[0][1] if len(results) == 1 else stitch_transcripts(results, language=language)
+        import soundfile
+
+        duration = float(soundfile.info(str(audio_path)).duration)
+        if not math.isfinite(duration) or duration <= 0 or duration > runtime.MAX_INPUT_S + 0.01:
+            raise ValueError(f"Qwen requires audio in (0, {runtime.MAX_INPUT_S}] seconds; got {duration}")
+        model = self._load()
+        generator = self._generator
+        if generator is None:
+            raise RuntimeError("Qwen model loaded without its generation check")
+        generator.records = []
+        try:
+            results = model.transcribe(audio=str(audio_path), language=None)
+        except runtime.QwenGenerationLimitError as failure:
+            from qwen_asr.inference.utils import parse_asr_output
+
+            # The author's parser, as applied to complete output: the text a finished generation would have given.
+            failure.partial_text = parse_asr_output(failure.record["raw_text"])[1]
+            raise
+        if len(results) != 1 or len(generator.records) != 1:
+            raise RuntimeError("Expected exactly one Qwen transcription and generation per file")
+        result = results[0]
+        return Transcript(
+            text=str(result.text),
+            language=language,
+            metadata={
+                "detected_language": getattr(result, "language", None),
+                "duration_s": duration,
+                "generation": generator.records[0],
+                "runtime": self._runtime,
+                "audio_sha256": hashlib.sha256(Path(audio_path).read_bytes()).hexdigest(),
+            },
+        )
 
 
 __all__ = ["Qwen3AsrBackend"]

@@ -273,9 +273,9 @@ segments without timings. When a clip has `transcript`, it is the reference for 
 cpWER; `word_alignments` still supply the timing for DER.
 
 We provide starter code for running inference on Modal in [`deploy/`](deploy/).
-Open-weight models other than Whisper and Qwen each need their own GPU image. Choose one with
-`DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite` or
-`sov`); the image pins the checkpoint revision and runtime the leaderboard used:
+Open-weight models other than Whisper each need their own GPU image. Choose one with
+`DAI_ASR_I18N_MODAL_STACK` (`parakeet`, `nemotron-asr`, `nemotron35-transcribe`, `cohere`, `granite`, `sov`
+or `qwen`); the image pins the checkpoint revision and runtime the leaderboard used:
 
 ```bash
 DAI_ASR_I18N_MODAL_STACK=parakeet uv run --locked --extra modal modal run deploy/modal_run.py \
