@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Metrics from other packages: a package can add metrics through the `dai_asr_i18n.metrics` entry-point
+  group. `score_sample(..., extra_metrics=[...])` scores the named ones after the built-in metrics, which they
+  cannot change, and records each one's package and version under `metric_packages`. Results that name none
+  are unchanged.
 - pyarrow is no longer capped below 24, so the package installs beside pyarrow 24 and later. It reads parquet
   only through `pyarrow.parquet`, and the suite passes with pyarrow 26.0.1.
 - Backends from other packages: a package can add inference backends through the `dai_asr_i18n.backends`

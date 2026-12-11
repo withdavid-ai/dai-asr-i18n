@@ -403,6 +403,24 @@ A backend from another package adds `backend_package` (its top-level module, dis
 version) to the run's `implementation` identity, so its task IDs change when that package's version
 does. Built-in backends add nothing, and their task IDs are unchanged.
 
+### Metrics from another package
+
+`score_sample` always computes the built-in metrics. Another installed package can add a metric through
+the `dai_asr_i18n.metrics` entry-point group:
+
+```toml
+# In that package's pyproject.toml
+[project.entry-points."dai_asr_i18n.metrics"]
+swer = "my_package.semantic:score"
+```
+
+The entry point's value is called as `score(reference, hypothesis, *, condition, transcribes, diarizes)` and
+returns metric rows, each with `numerator`, `denominator` and `value`. Row names must be the metric's name or
+start with it and an underscore, so a metric cannot change a built-in row. A registered metric runs only when
+the caller names it, as in `score_sample(..., extra_metrics=["swer"])`; the result then records the package
+and version that made each metric's rows under `metric_packages`. With no metric named, results are exactly
+as before. `dai_asr_i18n.evaluation.metric_registry.metric_names()` lists the registered metrics.
+
 ## Deterministic mono reconstruction
 
 Reconstruct the canonical mixed-speaker input from two lossless channels. Pass an expected checksum when one is

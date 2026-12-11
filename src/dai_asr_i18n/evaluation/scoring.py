@@ -1,9 +1,10 @@
 """Evaluate benchmark references against prepared model outputs."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 
 from dai_asr_i18n.evaluation.hypotheses import hypothesis_text_by_speaker, hypothesis_timeline, validate_hypothesis_blob
+from dai_asr_i18n.evaluation.metric_registry import score_registered
 from dai_asr_i18n.evaluation.model_text import clean_model_segments
 from dai_asr_i18n.evaluation.references import BenchmarkReference
 from dai_asr_i18n.scoring import score_pair, score_speakers
@@ -46,8 +47,13 @@ def score_sample(
     transcribes: bool,
     diarizes: bool,
     provider: str | None = None,
+    extra_metrics: Sequence[str] = (),
 ) -> dict:
     """Return per-clip primitives, with timing failures separate from lexical scores.
+
+    ``extra_metrics`` names metrics registered by other installed packages (see `metric_registry`). Each is
+    scored after the built-in metrics, which it cannot change, and the result then records which package and
+    version made its rows under ``metric_packages``. With none named the result is exactly as before.
 
     For dual, hypothesis is {ch1: prediction, ch2: prediction}; each physical
     channel is scored and capped independently. For mono it is one prediction. Empty
@@ -160,6 +166,19 @@ def score_sample(
             for key, value in (("sca", count.accuracy), ("spk_count_mae", count.absolute_error)):
                 metrics[key] = {"numerator": value, "denominator": 1, "value": value}
     # Text errors are capped at the reference length (100%) per track, as in `run` and on the leaderboard.
-    return _cap_text_metrics(
+    result = _cap_text_metrics(
         {"language": lang, "condition": condition, "metrics": metrics, "unavailable": unavailable}, channel_capped
     )
+    if extra_metrics:
+        rows, packages = score_registered(
+            list(extra_metrics),
+            result["metrics"],
+            reference=reference,
+            hypothesis=hypothesis,
+            condition=condition,
+            transcribes=transcribes,
+            diarizes=diarizes,
+        )
+        result["metrics"].update(rows)
+        result["metric_packages"] = packages
+    return result
