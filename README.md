@@ -435,6 +435,20 @@ uv run python -m build
 uv run twine check dist/*
 ```
 
+### Releasing
+
+A release is a version tag on main. Set `version` in `pyproject.toml`, move the changelog's
+`Unreleased` entries under a `## <version>` heading, and merge. Then tag the merge commit:
+
+```bash
+git tag v2.3.0 && git push origin v2.3.0
+```
+
+The tag starts `.github/workflows/release.yml`. It checks that the tag matches the package version,
+that the commit is on main and that the changelog has the version's section; runs CI on the tagged
+commit; builds the package; publishes it to PyPI through trusted publishing; and creates the GitHub
+release with the changelog section as its notes. A failed check publishes nothing.
+
 ## License
 
 DAI-ASR-I18N is licensed under the [MIT License](LICENSE). Datasets and published benchmark
