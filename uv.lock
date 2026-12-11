@@ -936,7 +936,7 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'local'", specifier = "==2.4.6" },
     { name = "numpy", marker = "extra == 'speaker'", specifier = "==2.4.6" },
     { name = "opencc", specifier = "==1.4.2" },
-    { name = "pyarrow", specifier = ">=18,<24" },
+    { name = "pyarrow", specifier = ">=18" },
     { name = "pythainlp", specifier = "==5.3.4" },
     { name = "rapidfuzz", specifier = "==3.14.6" },
     { name = "regex", specifier = "==2026.6.28" },
