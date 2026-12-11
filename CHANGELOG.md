@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+- Metrics from other packages: a package can add metrics through the `dai_asr_i18n.metrics` entry-point
+  group. `score_sample(..., extra_metrics=[...])` scores the named ones after the built-in metrics, which they
+  cannot change, and records each one's package and version under `metric_packages`. Results that name none
+  are unchanged.
 - pyarrow is no longer capped below 24, so the package installs beside pyarrow 24 and later. It reads parquet
   only through `pyarrow.parquet`, and the suite passes with pyarrow 26.0.1.
+- Backends from other packages: a package can add inference backends through the `dai_asr_i18n.backends`
+  entry-point group, and a run config names them like built-in ones. The built-in names moved from the
+  runner to `dai_asr_i18n.inference.registry`. A backend from another package adds `backend_package` to the
+  run's implementation identity; built-in backends' task IDs are unchanged.
 - MAI-Transcribe-2.5: the `mai-transcribe-2.5` backend, the `mai-transcribe-2.5` run profile and the
   `mai_transcribe_25` catalog entry. It calls Azure Speech's transcribe API (api-version 2025-10-15) with
   enhanced mode on model `MAI-Transcribe-2.5`, the clip's language as its locale (Tagalog as `fil`), speaker

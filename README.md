@@ -382,6 +382,45 @@ on the DAI-ASR-I18N public split (`dai_asr_i18n/scoring/empty_reference.py`). Th
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.
 
 
+### Backends from another package
+
+A run config's `model.backend` names the backend that serves it. The backends in
+`dai_asr_i18n.inference.backends` are built in. Another installed package can add its own,
+without changes to this repository, through the `dai_asr_i18n.backends` entry-point group:
+
+```toml
+# In that package's pyproject.toml
+[project.entry-points."dai_asr_i18n.backends"]
+my-model = "my_package.backend:MyModelBackend"
+```
+
+The entry point's name is the `model.backend` value, and its value is an `InferenceBackend`
+subclass that takes the run's `ModelConfig`. Only the entry point a run names is imported. A name
+can have one backend only: reusing a built-in name, or registering a name from two packages, fails
+the run. `dai_asr_i18n.inference.registry.backend_names()` lists every name available.
+
+A backend from another package adds `backend_package` (its top-level module, distribution and
+version) to the run's `implementation` identity, so its task IDs change when that package's version
+does. Built-in backends add nothing, and their task IDs are unchanged.
+
+### Metrics from another package
+
+`score_sample` always computes the built-in metrics. Another installed package can add a metric through
+the `dai_asr_i18n.metrics` entry-point group:
+
+```toml
+# In that package's pyproject.toml
+[project.entry-points."dai_asr_i18n.metrics"]
+my_metric = "my_package.metrics:score"
+```
+
+The entry point's value is called as `score(reference, hypothesis, *, condition, transcribes, diarizes)` and
+returns metric rows, each with `numerator`, `denominator` and `value`. Row names must be the metric's name or
+start with it and an underscore, so a metric cannot change a built-in row. A registered metric runs only when
+the caller names it, as in `score_sample(..., extra_metrics=["my_metric"])`; the result then records the package
+and version that made each metric's rows under `metric_packages`. With no metric named, results are exactly
+as before. `dai_asr_i18n.evaluation.metric_registry.metric_names()` lists the registered metrics.
+
 ## Deterministic mono reconstruction
 
 Reconstruct the canonical mixed-speaker input from two lossless channels. Pass an expected checksum when one is

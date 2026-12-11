@@ -20,34 +20,9 @@ from dai_asr_i18n.audio import MONO_MIX_POLICY_ID, build_mono_mix, mono_mix_mani
 from dai_asr_i18n.datasets import DatasetSelection, load_selection, verify_selection
 from dai_asr_i18n.datasets.models import AudioAsset, BenchmarkClip
 from dai_asr_i18n.datasets.validation import sha256_file
-from dai_asr_i18n.inference.backends import (
-    AssemblyAIBackend,
-    AwsTranscribeBackend,
-    AzureLlmSpeechBackend,
-    CohereTranscribeBackend,
-    DeepgramBackend,
-    ElevenLabsBackend,
-    FasterWhisperBackend,
-    GeminiTranscribeBackend,
-    GraniteSpeechBackend,
-    InklingOpenRouterBackend,
-    Mai25TranscribeBackend,
-    MaiTranscribeBackend,
-    MetaMuseBackend,
-    MistralVoxtralBackend,
-    Nemotron35TranscribeBackend,
-    NemotronStreamingAsrBackend,
-    NovaSonicBackend,
-    OpenAITranscriptionBackend,
-    ParakeetTdtBackend,
-    PyannoteApiBackend,
-    Qwen3AsrBackend,
-    Reson8Backend,
-    SovTranscribeBackend,
-    XaiGrokBackend,
-)
 from dai_asr_i18n.inference.base import InferenceBackend
 from dai_asr_i18n.inference.config import RunConfig
+from dai_asr_i18n.inference.registry import backend_for, backend_package
 
 HYPOTHESES_FILENAME = "hypotheses.jsonl"
 FAILURES_FILENAME = "failures.jsonl"
@@ -97,36 +72,7 @@ def _safe_error(error: Exception) -> str:
 
 
 def _backend_for(config: RunConfig) -> InferenceBackend:
-    backends = {
-        "assemblyai": AssemblyAIBackend,
-        "aws-transcribe": AwsTranscribeBackend,
-        "azure-llm-speech": AzureLlmSpeechBackend,
-        "cohere-transcribe-vllm": CohereTranscribeBackend,
-        "deepgram": DeepgramBackend,
-        "elevenlabs": ElevenLabsBackend,
-        "faster-whisper": FasterWhisperBackend,
-        "gemini-transcribe": GeminiTranscribeBackend,
-        "granite-speech-vllm": GraniteSpeechBackend,
-        "inkling-openrouter": InklingOpenRouterBackend,
-        "mai-transcribe": MaiTranscribeBackend,
-        "mai-transcribe-2.5": Mai25TranscribeBackend,
-        "meta-muse": MetaMuseBackend,
-        "mistral-voxtral": MistralVoxtralBackend,
-        "nemo-nemotron-asr": NemotronStreamingAsrBackend,
-        "nemo-parakeet-tdt": ParakeetTdtBackend,
-        "nemotron35-transcribe-vllm": Nemotron35TranscribeBackend,
-        "nova-sonic": NovaSonicBackend,
-        "openai-transcription": OpenAITranscriptionBackend,
-        "pyannote-api": PyannoteApiBackend,
-        "qwen3-asr": Qwen3AsrBackend,
-        "reson8": Reson8Backend,
-        "sov-transcribe-vllm": SovTranscribeBackend,
-        "xai-grok": XaiGrokBackend,
-    }
-    backend = backends.get(config.model.backend)
-    if backend is not None:
-        return backend(config.model)
-    raise ValueError(f"unsupported inference backend {config.model.backend!r}")
+    return backend_for(config)
 
 
 def _package_version() -> str:
@@ -139,11 +85,17 @@ def _package_version() -> str:
         return "0+unknown"
 
 
-def _implementation_identity() -> dict[str, str | None]:
-    return {
+def _implementation_identity(backend: InferenceBackend) -> dict[str, object]:
+    identity: dict[str, object] = {
         "package_version": _package_version(),
         "source_sha256": os.environ.get("DAI_ASR_I18N_SOURCE_SHA256") or None,
     }
+    # A backend from another package adds that package's version, so a change to its code changes
+    # every request identity it serves. This package's own backends add nothing.
+    package = backend_package(backend)
+    if package is not None:
+        identity["backend_package"] = package
+    return identity
 
 
 def _stable_digest(value: object) -> str:
@@ -159,7 +111,7 @@ def _task_id(
     audio_sha256: str,
     config: RunConfig,
     backend_identity: dict[str, object],
-    implementation_identity: dict[str, str | None],
+    implementation_identity: dict[str, object],
 ) -> str:
     return _stable_digest(
         {
@@ -573,7 +525,7 @@ def run_inference(
     destination_nonempty = destination.exists() and any(destination.iterdir())
     if destination_nonempty and not resume:
         raise ValueError(f"output directory {destination} is not empty; enable resume or choose a new directory")
-    implementation_identity = _implementation_identity()
+    implementation_identity = _implementation_identity(selected_backend)
     run_spec = {
         "schema_version": 2,
         "dataset_source_type": dataset.source_type,
