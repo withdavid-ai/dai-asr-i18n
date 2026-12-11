@@ -11,7 +11,7 @@ with it and an underscore, so a metric cannot overwrite a built-in row or anothe
 that package's `pyproject.toml`:
 
     [project.entry-points."dai_asr_i18n.metrics"]
-    swer = "my_package.semantic:score"
+    my_metric = "my_package.metrics:score"
 
 A registered metric runs only when a caller names it, so results without one are unchanged. A metric name
 can be registered by one package only, and never one of `BUILT_IN_METRICS`.
