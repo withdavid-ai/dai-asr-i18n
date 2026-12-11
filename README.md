@@ -382,6 +382,27 @@ on the DAI-ASR-I18N public split (`dai_asr_i18n/scoring/empty_reference.py`). Th
 checkpointed outputs. Install the `speaker` extra for speaker-permutation and diarization scoring.
 
 
+### Backends from another package
+
+A run config's `model.backend` names the backend that serves it. The backends in
+`dai_asr_i18n.inference.backends` are built in. Another installed package can add its own,
+without changes to this repository, through the `dai_asr_i18n.backends` entry-point group:
+
+```toml
+# In that package's pyproject.toml
+[project.entry-points."dai_asr_i18n.backends"]
+my-model = "my_package.backend:MyModelBackend"
+```
+
+The entry point's name is the `model.backend` value, and its value is an `InferenceBackend`
+subclass that takes the run's `ModelConfig`. Only the entry point a run names is imported. A name
+can have one backend only: reusing a built-in name, or registering a name from two packages, fails
+the run. `dai_asr_i18n.inference.registry.backend_names()` lists every name available.
+
+A backend from another package adds `backend_package` (its top-level module, distribution and
+version) to the run's `implementation` identity, so its task IDs change when that package's version
+does. Built-in backends add nothing, and their task IDs are unchanged.
+
 ## Deterministic mono reconstruction
 
 Reconstruct the canonical mixed-speaker input from two lossless channels. Pass an expected checksum when one is
