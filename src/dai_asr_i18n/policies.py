@@ -1,6 +1,6 @@
 """Stable identifiers for published normalization and scoring behavior."""
 
-NORMALIZATION_POLICY_ID = "dai-asr-i18n-normalization-v11"
+NORMALIZATION_POLICY_ID = "dai-asr-i18n-normalization-v12"
 METRIC_POLICY_VERSION = "benchmark-primary-v1"
 SCORING_POLICY_VERSION = "dai-asr-i18n-offline-scoring-v5"
 DER_POLICY_VERSION = "dai-asr-i18n-der-v9"

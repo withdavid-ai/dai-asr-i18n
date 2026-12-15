@@ -83,6 +83,7 @@ def _word_tokens(text: str, language: str | None) -> list[str]:
 # positions can be reproduced from its texts with :func:`tokenize`.
 TOKENIZATIONS: dict[str, Callable[[str, str | None], list[str]]] = {
     "word": _word_tokens,
+    "cjk_character": lambda text, language: cjk_aware_tokens(text),
 }
 
 
@@ -90,7 +91,9 @@ def tokenize(text: str, language: str | None, tokenization: str = "word") -> lis
     """Split a normalized text the way a pair step reads it.
 
     ``"word"``: whitespace for spaced languages, PyThaiNLP words for Thai, and one token per Han, kana or
-    Hangul character for Japanese and Chinese (other text split on whitespace).
+    Hangul character for Japanese and Chinese (other text split on whitespace). ``"cjk_character"``: one
+    token per Han, kana or Hangul character in any language, other text split on whitespace; the
+    transliteration step reads Japanese this way.
     """
 
     try:

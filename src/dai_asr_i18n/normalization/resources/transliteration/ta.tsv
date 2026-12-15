@@ -1,0 +1,931 @@
+native	target	decision	occurrences	preferred
+ஃபங்ஷன்	function	map	1	no
+ஃபன்	fun	map	1	no
+ஃபர்ஸ்ட்	first	map	4	no
+ஃபாரின்	foreign	map	1	no
+ஃபாலோ	follow	map	3	no
+ஃபால்ட்டு	fault	map	1	no
+ஃபிக்ஸ்	fix	map	1	no
+ஃபில்	fill	map	2	no
+ஃபிளைவர்ஸ்	flavours	map	1	no
+ஃபீல்	feel	map	5	no
+ஃபுல்கா	phulka	map	1	no
+ஃபுல்பிள்ளா	full	map	1	no
+ஃபுல்லா	full	map	7	no
+ஃபென்டாஸ்டிக்	fantastic	map	1	no
+ஃபேன்சி	fancy	map	1	no
+ஃபேமிலி	family	map	1	no
+ஃபேஷன்	fashion	map	2	no
+ஃபேஸ்	face	map	2	no
+ஃபைண்ட்	find	map	1	no
+ஃபோட்டோ	photo	map	4	no
+ஃபோட்டோசு	photos	map	1	no
+ஃபோன்	phone	map	12	no
+ஃப்ன்	fun	map	1	no
+ஃப்ரூட்	fruit	map	1	no
+ஃப்ரெண்ட்	friend	map	1	no
+ஃப்ரெண்ட்ஸ்	friends	map	4	no
+அக்கவுண்ட்	account	map	1	no
+அக்கௌண்ட்	account	map	1	no
+அக்ரீமெண்ட	agreement	map	1	no
+அக்ரீமெண்ட்	agreement	map	2	no
+அட்மிட்	admit	map	1	no
+அட்மைர்	admire	map	1	no
+அட்லீஸ்ட்	at least	map	1	no
+அட்வான்ஸ்டு	advanced	map	1	no
+அண்டர்லைன்	underline	map	2	no
+அண்ட்	and	map	7	no
+அப்ளை	apply	map	1	no
+அமவ்ன்ட்	amount	map	1	no
+அரேஞ்ச்	arrange	map	1	no
+அரேபிக்	arabic	map	2	no
+அலைன்ஸ்	alliance	map	1	no
+அவகேடோ	avocado	map	2	no
+அவர்	hour	map	15	no
+அவுட்	out	map	1	no
+அவுட்புட்	output	map	2	no
+ஆஃப்	of	map	3	no
+ஆஃப்	off	map	3	no
+ஆக்சவலா	actually	map	1	no
+ஆக்சுல்லா	actually	map	1	no
+ஆக்சுவல	actually	map	1	no
+ஆக்சுவல்லா	actually	map	2	no
+ஆக்ஷன்	action	map	1	no
+ஆங்கிலம்	english	map	2	no
+ஆட்டோமேஷன்	automation	map	2	no
+ஆன்	on	map	4	no
+ஆன்சர்	answer	map	1	no
+ஆன்லைன்	online	map	1	no
+ஆபரேட்	operate	map	2	no
+ஆபீஸ்	office	map	1	no
+ஆப்	app	map	1	no
+ஆப்பிள்	apple	map	2	no
+ஆரஞ்சு	orange	map	2	no
+ஆர்	r	map	1	no
+ஆர்டர்	order	map	1	no
+ஆர்டிஃபிஷியல்	artificial	map	1	no
+ஆல்	all	map	1	no
+இங்கிலீஷ்	english	map	3	no
+இண்டிகேட்டர்	indicator	map	1	no
+இந்தியன்	indian	map	3	no
+இந்தியா	india	map	2	no
+இன்	in	map	1	no
+இன்டிப்ட்	input	map	1	no
+இன்டெலிஜென்ஸ்	intelligence	map	1	no
+இன்னசென்ட்	innocent	map	1	no
+இன்னோவா	innova	map	1	no
+இன்னோவேட்டிவ்	innovative	map	1	no
+இபாஸ்	e-pass	map	1	no
+இம்பார்ட்டன்ஸ்	importance	map	1	no
+இம்ப்ரஸ்	impress	map	1	no
+இர்ரெகுலர்	irregular	map	2	no
+இஷ்யு	issue	map	1	no
+இஸ்	is	map	2	no
+ஈஸ்டர்ன்	eastern	map	2	no
+உருது	urdu	map	2	no
+எக்ஸர்சைஸ்	exercise	map	2	no
+எக்ஸைஸ்	exercise	map	1	no
+எங்கேஜ்	engage	map	1	no
+எசி	ac	map	2	no
+என்ஜாய்	enjoy	map	1	no
+எய்தர்	either	map	1	no
+எலக்ட்ரிக்	electric	map	1	no
+எல்லோ	yellow	map	2	no
+எஸ்	s	map	9	no
+ஏஐ	ai	map	3	no
+ஏசி	ac	map	2	no
+ஏஜ்	age	map	1	no
+ஏரியா	area	map	2	no
+ஐ	i	map	5	no
+ஐஎஃப்எஸ்	ifs	map	1	no
+ஒகே	okay	map	21	no
+ஒப்பன்	open	map	1	no
+ஒயர்	wire	map	1	no
+ஒயிட்	white	map	5	no
+ஒஹ்	oh	map	1	no
+ஓ	oh	map	111	no
+ஓகே	ok	map	40	no
+ஓகே	okay	map	40	no
+ஓசிடி	ocd	map	1	no
+ஓட்டல்ஸ்	hotels	map	1	no
+ஓபன்	open	map	2	no
+ஓமான்	oman	map	1	no
+கசின்	cousin	map	1	no
+கட்	cut	map	13	no
+கனெக்சன்	connection	map	1	no
+கன்க்ளூஷன்	conclusion	map	1	no
+கன்ப்யூஸ்	confuse	map	1	no
+கப்	cup	map	1	no
+கம்பெனி	company	map	2	no
+கம்பேர்	compare	map	1	no
+கம்ப்யூட்டர்	computer	map	5	no
+கம்ப்ளைண்ட்	complaint	map	1	no
+கரண்ட்	current	map	2	no
+கரெக்டு	correct	map	1	no
+கரெக்ட்	correct	map	9	no
+கர்சிப்	kerchief	map	1	no
+கர்சீஃப்	kerchief	map	2	no
+கலர்	color	map	6	no
+காஃபி	coffee	map	2	no
+காட்	god	map	2	no
+கான்ஃபிடென்ட்	confident	map	1	no
+கான்டாக்ட்	contact	map	1	no
+கான்ட்ரா	contra	map	1	no
+கான்ட்ரிபியூட்	contribute	map	2	no
+கான்ட்ரிபியூஷன்	contribution	map	1	no
+கான்ட்ரிப்யூட்	contribute	map	1	no
+காமன்	common	map	1	no
+காமஸ்	campus	map	1	no
+கார	car	map	1	no
+கார்	car	map	18	no
+காலேஜ்	college	map	2	no
+கால்	call	map	6	no
+கால்ல	call	map	3	no
+கிச்சன	kitchen	map	1	no
+கிச்சன்	kitchen	map	3	no
+கிட்	kit	map	1	no
+கிட்சன்	kitchen	map	1	no
+கிரைண்டர்	grinder	map	1	no
+கிலோமீட்டர்	kilometer	map	4	no
+கில்லர்	killer	map	1	no
+கிளாஸ்	class	map	4	no
+கீபோர்டு	keyboard	map	1	no
+குட்	good	map	3	no
+குட் மார்னிங்	good morning	map	2	no
+குயஸ்ஷடின்	question	map	1	no
+குயஸ்ஷன்	question	map	1	no
+குயஸ்ஷன்ஸ்	questions	map	1	no
+குரூப்	group	map	4	no
+கூலர்	cooler	map	1	no
+கேட்டரிங்	catering	map	1	no
+கேன்	can	map	2	no
+கேம்	game	map	5	no
+கேம்ஸ்	games	map	3	no
+கேரட்	carrot	map	1	no
+கேர்ள்	girl	map	1	no
+கேஸ்ட்	guest	map	1	no
+கொரோனா	corona	map	3	no
+சண்டே	sunday	map	1	no
+சன்	sun	map	1	no
+சப்	sub	map	1	no
+சப்போர்ட்	support	map	7	no
+சப்போஸ்	suppose	map	1	no
+சம்	sum	map	1	no
+சம்டைம்ஸ்	sometimes	map	2	no
+சர்பிரைஸ்	surprise	map	2	no
+சர்வைவ்	survive	map	1	no
+சவுண்டு	sound	map	1	no
+சவுண்ட்	sound	map	3	no
+சவுதி	saudi	map	1	no
+சவுத்	south	map	2	no
+சாங்	song	map	4	no
+சாங்சு	songs	map	1	no
+சாங்ஸ்	songs	map	4	no
+சாம்பிள்	sample	map	1	no
+சார்	sir	map	9	no
+சார்ஜர்	charger	map	2	no
+சார்ஜ்	charge	map	6	no
+சாலட்	salad	map	1	no
+சி	c	map	1	no
+சிங்கிள்	single	map	1	no
+சினிமா	cinema	map	4	no
+சிஸ்டம்	system	map	1	no
+சீட்	cheat	map	1	no
+சீட்	seat	map	1	no
+சீன்	scene	map	2	no
+சூப்பரு	super	map	2	no
+சூப்பர்	super	map	10	no
+சூஸ்	choose	map	2	no
+செகண்ட்	second	map	1	no
+செக்	check	map	2	no
+செட்	set	map	3	no
+செட்டில்	settle	map	1	no
+சென்டர்	center	map	1	no
+செலக்ட்	select	map	1	no
+செல்ஃபி	selfie	map	1	no
+சேனல்	channel	map	1	no
+சேப்	safe	map	1	no
+சைக்கிள்	cycle	map	1	no
+சைட்	side	map	1	no
+சைல்டு்	child	map	1	no
+சொல்யூஷன்	solution	map	1	no
+சோ	so	map	30	no
+சோப்பு	soap	map	1	no
+ஜட்ஜ்மெண்ட்	judgment	map	1	no
+ஜப்பனீஸ்	japanese	map	2	no
+ஜாக்ஃப்ரூட்	jackfruit	map	1	no
+ஜாயின்	join	map	1	no
+ஜாய்ஸ்டிக்	joystick	map	2	no
+ஜியோகிராபி	geography	map	1	no
+ஜீன்ஸ்	jeans	map	1	no
+ஜெர்மன்	german	map	1	no
+ஜெஸி	jessie	map	1	no
+ஜேசிபி	jcb	map	1	no
+டக்	duck	map	1	no
+டச்	touch	map	2	no
+டபிள்	double	map	2	no
+டம்ளர்	tumbler	map	2	no
+டயர்ட்	tired	map	2	no
+டயலாக்	dialogue	map	1	no
+டவுன்	town	map	2	no
+டாக்	dog	map	1	no
+டாக்டர்	doctor	map	2	no
+டாடி	daddy	map	3	no
+டாட்டா	ta-ta	map	1	no
+டாட்ஸ்	dad's	map	1	no
+டாபிக்	topic	map	2	no
+டிஃபன்	tiffin	map	1	no
+டிஃபரண்ட்	different	map	1	no
+டிகாஷன்	decoction	map	1	no
+டின்னர்	dinner	map	1	no
+டிபார்ட்மெண்ட்	department	map	1	no
+டிராஃபிக்	traffic	map	1	no
+டிராவலிங்	travelling	map	1	no
+டிராவல்	travel	map	2	no
+டிரைவர்	driver	map	1	no
+டிலே	delay	map	1	no
+டிவோர்ஸ்	divorce	map	1	no
+டிஷ்	dish	map	3	no
+டிஸ்ப்ளே	display	map	1	no
+டீ	tea	map	20	no
+டீசல்	diesel	map	1	no
+டீச்	teach	map	1	no
+டு	to	map	4	no
+டூரிஸ்ட்	tourist	map	1	no
+டூர்	tour	map	1	no
+டூவீலர்	two-wheeler	map	1	no
+டெக்னாலஜி	technology	map	1	no
+டென்சன்	tension	map	1	no
+டென்ஷன்	tension	map	3	no
+டெய்லி	daily	map	6	no
+டேக்	tag	map	1	no
+டேக்	take	map	1	no
+டேப்லெட்ஸ்	tablets	map	2	no
+டேஸ்	days	map	1	no
+டேஸ்ட்	taste	map	1	no
+டேஸ்ட்டா	tasty	map	1	no
+டைட்டில்	title	map	2	no
+டைம்	time	map	15	no
+டைம்மு	time	map	1	no
+டைம்ஸ்	times	map	1	no
+டையர்ட்	tired	map	1	no
+டைல்ஸ்	tiles	map	2	no
+டோட்டல்	total	map	1	no
+ட்ரிப்	trip	map	2	no
+ட்ரிப்பிள்	triple	map	1	no
+ட்ரீட்மென்ட்	treatment	map	4	no
+ட்ரெண்டு	trend	map	1	no
+ட்ரெண்ட்	trend	map	1	no
+ட்ரென்ட்ஸ்	trends	map	2	no
+ட்ரை	try	map	1	no
+ட்ரைவ்	drive	map	2	no
+தட்	that	map	1	no
+திங்கிங்	thinking	map	1	no
+திங்க்	think	map	1	no
+திங்க்ஸ்	things	map	1	no
+திஸ்	this	map	1	no
+தேங்க்	thank	map	1	no
+தேங்க் யூ	thank you	map	1	no
+தேர்	there	map	5	no
+தோனி	dhoni	map	3	no
+த்ரீ	three	map	1	no
+நான்வெஜ்	non-veg	map	2	no
+நியூ	new	map	1	no
+நீட்டா	neat	map	1	no
+நேட்டிவ்	native	map	2	no
+நைட்	night	map	7	no
+நைட்டு	night	map	2	no
+நைன்ட்டி	ninety	map	1	no
+நைஸ்	nice	map	2	no
+நோ	no	map	1	no
+நோட்	note	map	1	no
+நோட்ட	note	map	1	no
+நோட்ஸ்	notes	map	1	no
+பட்	but	map	9	no
+பட்டன்ஸ்	buttons	map	1	no
+பட்டர்	butter	map	3	no
+பட்டர்ஃப்ளை	butterfly	map	1	no
+பன்னு	bun	map	1	no
+பப்ளிக்	public	map	1	no
+பயாலஜிக்கல்	biological	map	1	no
+பர்சனல்	personal	map	1	no
+பர்ன்	burn	map	1	no
+பவர்	power	map	3	no
+பாக்கெட்	pocket	map	1	no
+பாசிட்டிவ்	positive	map	1	no
+பாட்டில்	bottle	map	1	no
+பாயிண்ட்	point	map	1	no
+பாய்	boy	map	1	no
+பார்கெயின்	bargain	map	1	no
+பார்ட்	part	map	1	no
+பாலிஷ்	polish	map	1	no
+பால்	ball	map	1	no
+பாஸ்போர்ட்	passport	map	1	no
+பி	b	map	1	no
+பி	b.ed.	map	1	no
+பிக்	pick	map	1	no
+பிக்காஸ்	because	map	3	no
+பிக்னிக்	picnic	map	1	no
+பிசிக்கல்	physical	map	1	no
+பின்	pin	map	1	no
+பிரசன்டேஷன்	presentation	map	1	no
+பிரசென்ட்	present	map	1	no
+பிரஷர்	pressure	map	2	no
+பிரஷ்	brush	map	2	no
+பிரிப்பேர்	prepare	map	1	no
+பிரெஞ்ச்	french	map	1	no
+பிரெண்ட்	friend	map	2	no
+பிரேக்	break	map	1	no
+பிளாக்	black	map	2	no
+பிளான்	plan	map	1	no
+பிளே	play	map	1	no
+பீன்ஸ்	beans	map	3	no
+பீலிஸ்	feelings	map	1	no
+புக்	book	map	1	no
+புல்	full	map	2	no
+புல்லா	full	map	1	no
+பெங்காலி	bengali	map	1	no
+பெட்	pet	map	1	no
+பெட்ரூம்	bedroom	map	3	no
+பென்ஸ்	benz	map	1	no
+பெயின்	pain	map	1	no
+பெர்ஃப்யூம்ஸ்	perfumes	map	1	no
+பெர்மிஷன்	permission	map	1	no
+பேக்	back	map	2	no
+பேக்	bag	map	2	no
+பேக்அப்	backup	map	1	no
+பேக்கப்	backup	map	1	no
+பேமெண்ட்	payment	map	1	no
+பை	bye	map	1	no
+பைக்	bike	map	3	no
+பைனாப்பிள்	pineapple	map	1	no
+பைப்	pipe	map	1	no
+பொக்லிங்	poclain	map	1	no
+போரிங்	boring	map	1	no
+போர்	bore	map	1	no
+போஸ்ட்	post	map	1	no
+ப்ரமோட்	promote	map	1	no
+ப்ராப்ளம்	problem	map	4	no
+ப்ரிபெரேப்பிலி	preferably	map	1	no
+ப்ரொஃபெஷனல்	professional	map	1	no
+மச்	much	map	1	no
+மம்மி	mummy	map	2	no
+மராத்தி	marathi	map	1	no
+மரியானா	mariana	map	2	no
+மலையாளிஸ்	malayalees	map	1	no
+மாரிங்க	morning	map	1	no
+மார்னிங்	morning	map	2	no
+மாஸ்டர்ஸ்	masters	map	1	no
+மிக்ஸி	mixie	map	4	no
+மிட்	mid	map	1	no
+மியூசிக்	music	map	2	no
+மியூட்	mute	map	1	no
+மிஸ்	miss	map	1	no
+மீடியா	media	map	1	no
+மீட்டிங்	meeting	map	1	no
+மூட்	mood	map	1	no
+மெசேஜ்	message	map	4	no
+மெடிக்கல்	medical	map	2	no
+மெட்டல்	metal	map	1	no
+மெமரீஸ்	memories	map	1	no
+மெயின்டெயின்	maintain	map	1	no
+மெலடி	melody	map	3	no
+மெலடிஸ்	melodies	map	1	no
+மெலடீஸ்	melodies	map	1	no
+மெஷின்	machine	map	3	no
+மெஸேஜ்	message	map	2	no
+மேக்ஸிமம்	maximum	map	1	no
+மேஜிக்	magic	map	1	no
+மேட்னஸ்	madness	map	1	no
+மேனேஜ்	manage	map	1	no
+மேன்	man	map	1	no
+மேப்	map	map	1	no
+மேப்ப	makeup	map	1	no
+மேரேஜ்	marriage	map	2	no
+மை	my	map	2	no
+மைக்	mic	map	1	no
+மைக்ரைன்	migraine	map	1	no
+மைண்ட்	mind	map	1	no
+மொபைலு	mobile	map	1	no
+மொபைல்	mobile	map	2	no
+மோட்டிவேஷன்	motivation	map	1	no
+மோர்	more	map	1	no
+மோஸ்ட்	most	map	1	no
+மோஸ்ட்லி	mostly	map	2	no
+யா	yeah	map	5	no
+யூ	you	map	1	no
+யூட்யூப்	youtube	map	1	no
+யூஸ்	use	map	13	no
+ரத்தன்	ratan	map	1	no
+ரயில்	rail	map	4	no
+ராக்கெட்	rocket	map	1	no
+ரிசர்ச்	research	map	2	no
+ரிப்பீட்	repeat	map	1	no
+ரிப்பீட்டிங்	repeating	map	1	no
+ரிப்பேர்	repair	map	1	no
+ரியூனியன்	reunion	map	1	no
+ரிலாக்ஸ்	relax	map	2	no
+ரிலேட்டிவ்ஸ்	relatives	map	1	no
+ரிவஞ்	revenge	map	1	no
+ரிவஞ்சு	revenge	map	2	no
+ரிவர்ஸ்	reverse	map	2	no
+ரீக்ரியேட்	recreate	map	2	no
+ரூ	rupee	map	7	no
+ரூம்	room	map	5	no
+ரெஃப்ரஷிங்	refreshing	map	1	no
+ரெஃப்ரெஷ்	refresh	map	1	no
+ரெடி	ready	map	7	no
+ரெட்	red	map	1	no
+ரேஞ்ச்	range	map	1	no
+ரேட்	rate	map	1	no
+ரேர்	rare	map	2	no
+ரேஷன்	ration	map	1	no
+ரேஸ்	race	map	2	no
+ரேஸ்	rays	map	2	no
+ரைட்	right	map	1	no
+ரோசஸ்	roses	map	1	no
+ரோல்	role	map	1	no
+ரோஸ்ட்	roast	map	1	no
+லங்குவேஜ்	language	map	1	no
+லவ்	love	map	1	no
+லாங்	long	map	1	no
+லாங்குவேஜஸ்	languages	map	1	no
+லாங்குவேஜு	language	map	2	no
+லாங்குவேஜ்	language	map	2	no
+லிட்டில்	little	map	1	no
+லிஸ்டு	list	map	1	no
+லீக்	leak	map	1	no
+லீவ்	leave	map	1	no
+லெஃப்ட்	left	map	2	no
+லெமன்	lemon	map	1	no
+லெவல்	level	map	1	no
+லேட்	late	map	2	no
+லேப்டாப்	laptop	map	1	no
+லைஃப்	life	map	2	no
+லைக்	like	map	1	no
+லைன்	line	map	2	no
+லோன்	loan	map	3	no
+வயர்	wire	map	1	no
+வாக்மேன	walkman	map	1	no
+வாட்டர்	water	map	1	no
+வாஷிங்	washing	map	4	no
+விண்டோ	window	map	3	no
+வியூ	view	map	1	no
+வில்லன்	villain	map	1	no
+வீடியோ	video	map	2	no
+வெரி	very	map	1	no
+வெஸ்டர்ன்	western	map	2	no
+வேன்	van	map	1	no
+வேஸ்ட்	waste	map	1	no
+வொர்க்	work	map	1	no
+ஷர்ட்	shirt	map	1	no
+ஷார்ட்	short	map	1	no
+ஷிஃபான்	chiffon	map	2	no
+ஷிஃப்ட்	shift	map	1	no
+ஷூ	shoe	map	1	no
+ஷூட்டிங்கேம்ஸ்	shooting games	map	1	no
+ஷேர்	share	map	2	no
+ஸீ	see	map	1	no
+ஸ்குரூ	screw	map	1	no
+ஸ்டாப்	stop	map	1	no
+ஸ்டார்ட்	start	map	1	no
+ஸ்டார்ட்டிங்	starting	map	1	no
+ஸ்டார்ஸ	stars	map	1	no
+ஸ்டொமக்	stomach	map	1	no
+ஸ்டோர்	store	map	1	no
+ஸ்ட்ரகில்	struggle	map	1	no
+ஸ்ட்ரெட்ச்	stretch	map	1	no
+ஸ்நாக்ஸ்	snacks	map	1	no
+ஸ்பாட்	spot	map	2	no
+ஸ்பென்ட்	spent	map	2	no
+ஸ்மார்ட்	smart	map	1	no
+ஸ்மெல்	smell	map	1	no
+ஸ்லிப்	slip	map	2	no
+ஸ்விட்ச்	switch	map	2	no
+ஸ்விட்ச்ச	switch	map	1	no
+ஸ்வீட்	sweet	map	4	no
+ஹம்	hmm	map	3	no
+ஹாங்காங்	hong kong	map	1	no
+ஹாஸ்பிட்டல்	hospital	map	1	no
+ஹிந்தி	hindi	map	1	no
+ஹின்ட்	hint	map	2	no
+ஹீரோயின்	heroine	map	2	no
+ஹெல்த்	health	map	1	no
+ஹெல்ப்	help	map	3	no
+ஹேர்ஸ்டைல்	hairstyle	map	1	no
+ஹேவ்	have	map	1	no
+ஹோட்டல்	hotel	map	1	no
+ஹோப்	hope	map	1	no
+ஃபங்ஷன்	function	preferred		yes
+ஃபன்	fun	preferred		yes
+ஃபர்ஸ்ட்	first	preferred		yes
+ஃபாரின்	foreign	preferred		yes
+ஃபாலோ	follow	preferred		yes
+ஃபிக்ஸ்	fix	preferred		yes
+ஃபில்	fill	preferred		yes
+ஃபீல்	feel	preferred		yes
+ஃபுல்கா	phulka	preferred		yes
+ஃபென்டாஸ்டிக்	fantastic	preferred		yes
+ஃபேன்சி	fancy	preferred		yes
+ஃபேமிலி	family	preferred		yes
+ஃபேஷன்	fashion	preferred		yes
+ஃபேஸ்	face	preferred		yes
+ஃபைண்ட்	find	preferred		yes
+ஃபோட்டோ	photo	preferred		yes
+ஃபோன்	phone	preferred		yes
+ஃப்ரூட்	fruit	preferred		yes
+ஃப்ரெண்ட்	friend	preferred		yes
+ஃப்ரெண்ட்ஸ்	friends	preferred		yes
+அக்கவுண்ட்	account	preferred		yes
+அக்கௌண்ட்	account	preferred		yes
+அக்ரீமெண்ட	agreement	preferred		yes
+அட்மிட்	admit	preferred		yes
+அட்மைர்	admire	preferred		yes
+அட்லீஸ்ட்	at least	preferred		yes
+அட்வான்ஸ்டு	advanced	preferred		yes
+அண்டர்லைன்	underline	preferred		yes
+அண்ட்	and	preferred		yes
+அப்ளை	apply	preferred		yes
+அரேஞ்ச்	arrange	preferred		yes
+அலைன்ஸ்	alliance	preferred		yes
+அவர்	hour	preferred		yes
+அவுட்	out	preferred		yes
+அவுட்புட்	output	preferred		yes
+ஆஃப்	of	preferred		yes
+ஆஃப்	off	preferred		yes
+ஆக்ஷன்	action	preferred		yes
+ஆட்டோமேஷன்	automation	preferred		yes
+ஆன்	on	preferred		yes
+ஆன்சர்	answer	preferred		yes
+ஆன்லைன்	online	preferred		yes
+ஆபரேட்	operate	preferred		yes
+ஆப்	app	preferred		yes
+ஆப்பிள்	apple	preferred		yes
+ஆரஞ்சு	orange	preferred		yes
+ஆர்	r	preferred		yes
+ஆர்டர்	order	preferred		yes
+ஆர்டிஃபிஷியல்	artificial	preferred		yes
+ஆல்	all	preferred		yes
+இங்கிலீஷ்	english	preferred		yes
+இண்டிகேட்டர்	indicator	preferred		yes
+இந்தியன்	indian	preferred		yes
+இந்தியா	india	preferred		yes
+இன்	in	preferred		yes
+இன்டெலிஜென்ஸ்	intelligence	preferred		yes
+இன்னசென்ட்	innocent	preferred		yes
+இன்னோவா	innova	preferred		yes
+இன்னோவேட்டிவ்	innovative	preferred		yes
+இபாஸ்	e-pass	preferred		yes
+இர்ரெகுலர்	irregular	preferred		yes
+இஸ்	is	preferred		yes
+ஈஸ்டர்ன்	eastern	preferred		yes
+உருது	urdu	preferred		yes
+எக்ஸர்சைஸ்	exercise	preferred		yes
+எங்கேஜ்	engage	preferred		yes
+என்ஜாய்	enjoy	preferred		yes
+எலக்ட்ரிக்	electric	preferred		yes
+எல்லோ	yellow	preferred		yes
+எஸ்	s	preferred		yes
+ஏஐ	ai	preferred		yes
+ஏசி	ac	preferred		yes
+ஏஜ்	age	preferred		yes
+ஏரியா	area	preferred		yes
+ஐ	i	preferred		yes
+ஐஎஃப்எஸ்	ifs	preferred		yes
+ஒகே	okay	preferred		yes
+ஒயிட்	white	preferred		yes
+ஒஹ்	oh	preferred		yes
+ஓ	oh	preferred		yes
+ஓகே	ok	preferred		yes
+ஓகே	okay	preferred		yes
+ஓசிடி	ocd	preferred		yes
+ஓபன்	open	preferred		yes
+கசின்	cousin	preferred		yes
+கட்	cut	preferred		yes
+கன்க்ளூஷன்	conclusion	preferred		yes
+கப்	cup	preferred		yes
+கம்பெனி	company	preferred		yes
+கம்பேர்	compare	preferred		yes
+கம்ப்யூட்டர்	computer	preferred		yes
+கரண்ட்	current	preferred		yes
+கரெக்ட்	correct	preferred		yes
+கலர்	color	preferred		yes
+காஃபி	coffee	preferred		yes
+காட்	god	preferred		yes
+கான்ஃபிடென்ட்	confident	preferred		yes
+கான்ட்ரா	contra	preferred		yes
+கான்ட்ரிபியூஷன்	contribution	preferred		yes
+காமன்	common	preferred		yes
+கார்	car	preferred		yes
+காலேஜ்	college	preferred		yes
+கால்	call	preferred		yes
+கிச்சன்	kitchen	preferred		yes
+கிட்	kit	preferred		yes
+கிட்சன்	kitchen	preferred		yes
+கிரைண்டர்	grinder	preferred		yes
+கிலோமீட்டர்	kilometer	preferred		yes
+கில்லர்	killer	preferred		yes
+கிளாஸ்	class	preferred		yes
+கீபோர்டு	keyboard	preferred		yes
+குட்	good	preferred		yes
+குட் மார்னிங்	good morning	preferred		yes
+குரூப்	group	preferred		yes
+கூலர்	cooler	preferred		yes
+கேட்டரிங்	catering	preferred		yes
+கேன்	can	preferred		yes
+கேம்	game	preferred		yes
+கேம்ஸ்	games	preferred		yes
+கேரட்	carrot	preferred		yes
+கேர்ள்	girl	preferred		yes
+கொரோனா	corona	preferred		yes
+சண்டே	sunday	preferred		yes
+சன்	sun	preferred		yes
+சப்	sub	preferred		yes
+சப்போர்ட்	support	preferred		yes
+சப்போஸ்	suppose	preferred		yes
+சம்	sum	preferred		yes
+சம்டைம்ஸ்	sometimes	preferred		yes
+சர்வைவ்	survive	preferred		yes
+சவுண்டு	sound	preferred		yes
+சவுண்ட்	sound	preferred		yes
+சவுதி	saudi	preferred		yes
+சவுத்	south	preferred		yes
+சாங்	song	preferred		yes
+சாங்ஸ்	songs	preferred		yes
+சாம்பிள்	sample	preferred		yes
+சார்	sir	preferred		yes
+சார்ஜர்	charger	preferred		yes
+சார்ஜ்	charge	preferred		yes
+சாலட்	salad	preferred		yes
+சி	c	preferred		yes
+சிங்கிள்	single	preferred		yes
+சினிமா	cinema	preferred		yes
+சிஸ்டம்	system	preferred		yes
+சீட்	cheat	preferred		yes
+சீட்	seat	preferred		yes
+சீன்	scene	preferred		yes
+சூப்பர்	super	preferred		yes
+சூஸ்	choose	preferred		yes
+செகண்ட்	second	preferred		yes
+செக்	check	preferred		yes
+செட்	set	preferred		yes
+செட்டில்	settle	preferred		yes
+சென்டர்	center	preferred		yes
+செலக்ட்	select	preferred		yes
+செல்ஃபி	selfie	preferred		yes
+சேனல்	channel	preferred		yes
+சைக்கிள்	cycle	preferred		yes
+சைட்	side	preferred		yes
+சைல்டு்	child	preferred		yes
+சொல்யூஷன்	solution	preferred		yes
+சோ	so	preferred		yes
+ஜாக்ஃப்ரூட்	jackfruit	preferred		yes
+ஜாயின்	join	preferred		yes
+ஜாய்ஸ்டிக்	joystick	preferred		yes
+ஜீன்ஸ்	jeans	preferred		yes
+ஜெர்மன்	german	preferred		yes
+ஜேசிபி	jcb	preferred		yes
+டக்	duck	preferred		yes
+டச்	touch	preferred		yes
+டம்ளர்	tumbler	preferred		yes
+டயர்ட்	tired	preferred		yes
+டயலாக்	dialogue	preferred		yes
+டவுன்	town	preferred		yes
+டாக்	dog	preferred		yes
+டாக்டர்	doctor	preferred		yes
+டாடி	daddy	preferred		yes
+டாட்டா	ta-ta	preferred		yes
+டாட்ஸ்	dad's	preferred		yes
+டாபிக்	topic	preferred		yes
+டிஃபன்	tiffin	preferred		yes
+டிஃபரண்ட்	different	preferred		yes
+டிகாஷன்	decoction	preferred		yes
+டின்னர்	dinner	preferred		yes
+டிராஃபிக்	traffic	preferred		yes
+டிராவலிங்	travelling	preferred		yes
+டிராவல்	travel	preferred		yes
+டிரைவர்	driver	preferred		yes
+டிலே	delay	preferred		yes
+டிவோர்ஸ்	divorce	preferred		yes
+டிஷ்	dish	preferred		yes
+டிஸ்ப்ளே	display	preferred		yes
+டீ	tea	preferred		yes
+டீசல்	diesel	preferred		yes
+டீச்	teach	preferred		yes
+டு	to	preferred		yes
+டூரிஸ்ட்	tourist	preferred		yes
+டூர்	tour	preferred		yes
+டூவீலர்	two-wheeler	preferred		yes
+டெக்னாலஜி	technology	preferred		yes
+டென்ஷன்	tension	preferred		yes
+டெய்லி	daily	preferred		yes
+டேக்	tag	preferred		yes
+டேக்	take	preferred		yes
+டேப்லெட்ஸ்	tablets	preferred		yes
+டேஸ்	days	preferred		yes
+டேஸ்ட்	taste	preferred		yes
+டைட்டில்	title	preferred		yes
+டைம்	time	preferred		yes
+டைம்ஸ்	times	preferred		yes
+டைல்ஸ்	tiles	preferred		yes
+டோட்டல்	total	preferred		yes
+ட்ரிப்	trip	preferred		yes
+ட்ரீட்மென்ட்	treatment	preferred		yes
+ட்ரெண்ட்	trend	preferred		yes
+ட்ரை	try	preferred		yes
+ட்ரைவ்	drive	preferred		yes
+தட்	that	preferred		yes
+திங்கிங்	thinking	preferred		yes
+திங்க்	think	preferred		yes
+திஸ்	this	preferred		yes
+தேங்க்	thank	preferred		yes
+தேங்க் யூ	thank you	preferred		yes
+தேர்	there	preferred		yes
+தோனி	dhoni	preferred		yes
+த்ரீ	three	preferred		yes
+நான்வெஜ்	non-veg	preferred		yes
+நியூ	new	preferred		yes
+நேட்டிவ்	native	preferred		yes
+நைட்	night	preferred		yes
+நைஸ்	nice	preferred		yes
+நோ	no	preferred		yes
+நோட்	note	preferred		yes
+நோட்ஸ்	notes	preferred		yes
+பட்	but	preferred		yes
+பட்டன்ஸ்	buttons	preferred		yes
+பட்டர்	butter	preferred		yes
+பட்டர்ஃப்ளை	butterfly	preferred		yes
+பப்ளிக்	public	preferred		yes
+பயாலஜிக்கல்	biological	preferred		yes
+பர்சனல்	personal	preferred		yes
+பர்ன்	burn	preferred		yes
+பவர்	power	preferred		yes
+பாக்கெட்	pocket	preferred		yes
+பாசிட்டிவ்	positive	preferred		yes
+பாட்டில்	bottle	preferred		yes
+பாயிண்ட்	point	preferred		yes
+பாய்	boy	preferred		yes
+பார்கெயின்	bargain	preferred		yes
+பார்ட்	part	preferred		yes
+பாலிஷ்	polish	preferred		yes
+பால்	ball	preferred		yes
+பாஸ்போர்ட்	passport	preferred		yes
+பி	b	preferred		yes
+பி	b.ed.	preferred		yes
+பிக்	pick	preferred		yes
+பிக்னிக்	picnic	preferred		yes
+பிசிக்கல்	physical	preferred		yes
+பின்	pin	preferred		yes
+பிரசன்டேஷன்	presentation	preferred		yes
+பிரஷர்	pressure	preferred		yes
+பிரஷ்	brush	preferred		yes
+பிரிப்பேர்	prepare	preferred		yes
+பிரேக்	break	preferred		yes
+பிளாக்	black	preferred		yes
+பிளான்	plan	preferred		yes
+பீன்ஸ்	beans	preferred		yes
+புக்	book	preferred		yes
+பெங்காலி	bengali	preferred		yes
+பெட்	pet	preferred		yes
+பெட்ரூம்	bedroom	preferred		yes
+பென்ஸ்	benz	preferred		yes
+பெயின்	pain	preferred		yes
+பெர்ஃப்யூம்ஸ்	perfumes	preferred		yes
+பெர்மிஷன்	permission	preferred		yes
+பேக்	back	preferred		yes
+பேக்	bag	preferred		yes
+பேக்கப்	backup	preferred		yes
+பேமெண்ட்	payment	preferred		yes
+பை	bye	preferred		yes
+பைக்	bike	preferred		yes
+பைனாப்பிள்	pineapple	preferred		yes
+பைப்	pipe	preferred		yes
+போரிங்	boring	preferred		yes
+போர்	bore	preferred		yes
+போஸ்ட்	post	preferred		yes
+ப்ரமோட்	promote	preferred		yes
+ப்ராப்ளம்	problem	preferred		yes
+மச்	much	preferred		yes
+மம்மி	mummy	preferred		yes
+மராத்தி	marathi	preferred		yes
+மரியானா	mariana	preferred		yes
+மார்னிங்	morning	preferred		yes
+மாஸ்டர்ஸ்	masters	preferred		yes
+மிக்ஸி	mixie	preferred		yes
+மிட்	mid	preferred		yes
+மியூசிக்	music	preferred		yes
+மியூட்	mute	preferred		yes
+மிஸ்	miss	preferred		yes
+மீடியா	media	preferred		yes
+மீட்டிங்	meeting	preferred		yes
+மூட்	mood	preferred		yes
+மெசேஜ்	message	preferred		yes
+மெடிக்கல்	medical	preferred		yes
+மெட்டல்	metal	preferred		yes
+மெமரீஸ்	memories	preferred		yes
+மெயின்டெயின்	maintain	preferred		yes
+மெலடி	melody	preferred		yes
+மெலடீஸ்	melodies	preferred		yes
+மெஷின்	machine	preferred		yes
+மேக்ஸிமம்	maximum	preferred		yes
+மேஜிக்	magic	preferred		yes
+மேட்னஸ்	madness	preferred		yes
+மேனேஜ்	manage	preferred		yes
+மேன்	man	preferred		yes
+மேப்	map	preferred		yes
+மேரேஜ்	marriage	preferred		yes
+மை	my	preferred		yes
+மைக்	mic	preferred		yes
+மைண்ட்	mind	preferred		yes
+மொபைல்	mobile	preferred		yes
+மோட்டிவேஷன்	motivation	preferred		yes
+மோர்	more	preferred		yes
+மோஸ்ட்	most	preferred		yes
+மோஸ்ட்லி	mostly	preferred		yes
+யா	yeah	preferred		yes
+யூ	you	preferred		yes
+யூஸ்	use	preferred		yes
+ரத்தன்	ratan	preferred		yes
+ராக்கெட்	rocket	preferred		yes
+ரிசர்ச்	research	preferred		yes
+ரிப்பீட்	repeat	preferred		yes
+ரிப்பீட்டிங்	repeating	preferred		yes
+ரிப்பேர்	repair	preferred		yes
+ரிலாக்ஸ்	relax	preferred		yes
+ரிலேட்டிவ்ஸ்	relatives	preferred		yes
+ரிவர்ஸ்	reverse	preferred		yes
+ரீக்ரியேட்	recreate	preferred		yes
+ரூம்	room	preferred		yes
+ரெஃப்ரஷிங்	refreshing	preferred		yes
+ரெஃப்ரெஷ்	refresh	preferred		yes
+ரெடி	ready	preferred		yes
+ரெட்	red	preferred		yes
+ரேஞ்ச்	range	preferred		yes
+ரேட்	rate	preferred		yes
+ரேர்	rare	preferred		yes
+ரேஷன்	ration	preferred		yes
+ரேஸ்	race	preferred		yes
+ரேஸ்	rays	preferred		yes
+ரைட்	right	preferred		yes
+ரோசஸ்	roses	preferred		yes
+ரோல்	role	preferred		yes
+ரோஸ்ட்	roast	preferred		yes
+லவ்	love	preferred		yes
+லாங்	long	preferred		yes
+லாங்குவேஜ்	language	preferred		yes
+லிட்டில்	little	preferred		yes
+லீக்	leak	preferred		yes
+லீவ்	leave	preferred		yes
+லெஃப்ட்	left	preferred		yes
+லெமன்	lemon	preferred		yes
+லெவல்	level	preferred		yes
+லேட்	late	preferred		yes
+லேப்டாப்	laptop	preferred		yes
+லைஃப்	life	preferred		yes
+லைக்	like	preferred		yes
+லைன்	line	preferred		yes
+லோன்	loan	preferred		yes
+வயர்	wire	preferred		yes
+வாட்டர்	water	preferred		yes
+வாஷிங்	washing	preferred		yes
+விண்டோ	window	preferred		yes
+வியூ	view	preferred		yes
+வில்லன்	villain	preferred		yes
+வீடியோ	video	preferred		yes
+வெரி	very	preferred		yes
+வெஸ்டர்ன்	western	preferred		yes
+வேன்	van	preferred		yes
+வேஸ்ட்	waste	preferred		yes
+வொர்க்	work	preferred		yes
+ஷர்ட்	shirt	preferred		yes
+ஷார்ட்	short	preferred		yes
+ஷிஃபான்	chiffon	preferred		yes
+ஷிஃப்ட்	shift	preferred		yes
+ஷூ	shoe	preferred		yes
+ஷூட்டிங்கேம்ஸ்	shooting games	preferred		yes
+ஷேர்	share	preferred		yes
+ஸீ	see	preferred		yes
+ஸ்டாப்	stop	preferred		yes
+ஸ்டார்ட்	start	preferred		yes
+ஸ்டார்ட்டிங்	starting	preferred		yes
+ஸ்டோர்	store	preferred		yes
+ஸ்ட்ரெட்ச்	stretch	preferred		yes
+ஸ்நாக்ஸ்	snacks	preferred		yes
+ஸ்பாட்	spot	preferred		yes
+ஸ்பென்ட்	spent	preferred		yes
+ஸ்மார்ட்	smart	preferred		yes
+ஸ்மெல்	smell	preferred		yes
+ஸ்லிப்	slip	preferred		yes
+ஸ்விட்ச்	switch	preferred		yes
+ஸ்வீட்	sweet	preferred		yes
+ஹம்	hmm	preferred		yes
+ஹாங்காங்	hong kong	preferred		yes
+ஹாஸ்பிட்டல்	hospital	preferred		yes
+ஹிந்தி	hindi	preferred		yes
+ஹீரோயின்	heroine	preferred		yes
+ஹெல்த்	health	preferred		yes
+ஹெல்ப்	help	preferred		yes
+ஹேர்ஸ்டைல்	hairstyle	preferred		yes
+ஹேவ்	have	preferred		yes
+ஹோட்டல்	hotel	preferred		yes
+ஹோப்	hope	preferred		yes

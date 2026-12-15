@@ -12,6 +12,7 @@ from dai_asr_i18n.languages import PUBLIC_METRIC
 from dai_asr_i18n.normalization.parentheses import event_list
 from dai_asr_i18n.normalization.pipeline import step_manifest
 from dai_asr_i18n.normalization.profiles import DAI_ASR_I18N_NORMALIZERS, POLICY_ID, WHISPER_BASELINE_NORMALIZERS
+from dai_asr_i18n.normalization.transliteration_maps import maps_digest
 from dai_asr_i18n.normalization.versions import DEFAULT_NORMALIZER_VERSION, V1_POLICY_ID, V1_RELEASE, canonical_version
 from dai_asr_i18n.policies import (
     DER_POLICY_VERSION,
@@ -118,6 +119,7 @@ def normalization_manifest(
         **step_manifest(),
         "resources": {
             "events_sha256": event_list().sha256,
+            "transliteration_maps_sha256": maps_digest(),
         },
         "opencc_config": "t2s.json",
         "resource_hashes_included": include_opencc_hashes,

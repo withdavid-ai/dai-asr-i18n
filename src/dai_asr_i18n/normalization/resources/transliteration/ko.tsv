@@ -1,0 +1,166 @@
+native	target	decision	occurrences	preferred
+게임	game	map	3	no
+그런지	grunge	map	1	no
+노트패드	notepad	map	1	no
+뉴스	news	map	1	no
+디지털	digital	map	2	no
+디톡스	detox	map	1	no
+레시피	recipe	map	2	no
+룰	rule	map	1	no
+리뷰	review	map	3	no
+립스틱	lipstick	map	1	no
+마인드	mind	map	1	no
+마인드셋	mindset	map	1	no
+마트	mart	map	1	no
+메모	memo	map	1	no
+메시지	message	map	4	no
+바게트	baguette	map	1	no
+발사믹	balsamic	map	1	no
+버터	butter	map	1	no
+벨	bell	map	1	no
+부스	booth	map	1	no
+북	book	map	1	no
+빼빼로데이	pepero day	map	1	no
+사인	sign	map	1	no
+샌드위치	sandwich	map	1	no
+샐러드	salad	map	2	no
+샤워	shower	map	2	no
+서비스	service	map	1	no
+서포트	support	map	1	no
+선글라스	sunglasses	map	3	no
+세븐일레븐	seven eleven	map	1	no
+쇼핑	shopping	map	1	no
+스마트폰	smartphone	map	1	no
+스템	stem	map	1	no
+스펀지	sponge	map	1	no
+스프레드	spread	map	1	no
+슬로우	slow	map	1	no
+안	amélie	map	146	no
+에피소드	episode	map	1	no
+오디오	audio	map	2	no
+온라인	online	map	2	no
+와우	wow	map	2	no
+와이프	wife	map	1	no
+원데이	one-day	map	1	no
+유럽	europe	map	2	no
+유튜	youtube	map	1	no
+유튜버	youtuber	map	3	no
+유튜브	youtube	map	2	no
+이미지	image	map	1	no
+인스타	insta	map	1	no
+인스타	instagram	map	1	no
+인스타그램	instagram	map	1	no
+인터넷	internet	map	1	no
+자켓	jacket	map	1	no
+치즈	cheese	map	1	no
+컴퓨터	computer	map	2	no
+코리아	korea	map	1	no
+코타키나발루	kota kinabalu	map	1	no
+쿠키	cookie	map	3	no
+크리에이터	creator	map	1	no
+클래스	class	map	1	no
+타올	towel	map	1	no
+택시	taxi	map	3	no
+테이프	tape	map	2	no
+템플스테이	temple stay	map	2	no
+토플	toefl	map	1	no
+튤립	tulip	map	1	no
+파트타임	part-time	map	1	no
+파티	party	map	1	no
+팔로우	follow	map	6	no
+팔로워	follower	map	2	no
+팩맨	pac-man	map	1	no
+페이스북	facebook	map	1	no
+포커	poker	map	1	no
+포켓몬	pokemon	map	1	no
+푸드	food	map	1	no
+프로필	profile	map	7	no
+프리미엄	premium	map	1	no
+피드백	feedback	map	2	no
+피아노	piano	map	1	no
+해킹	hacking	map	1	no
+햄	ham	map	1	no
+햄버거	hamburger	map	1	no
+화이트보드	whiteboard	map	1	no
+게임	game	preferred		yes
+그런지	grunge	preferred		yes
+노트패드	notepad	preferred		yes
+뉴스	news	preferred		yes
+디지털	digital	preferred		yes
+디톡스	detox	preferred		yes
+레시피	recipe	preferred		yes
+룰	rule	preferred		yes
+리뷰	review	preferred		yes
+립스틱	lipstick	preferred		yes
+마인드	mind	preferred		yes
+마인드셋	mindset	preferred		yes
+마트	mart	preferred		yes
+메모	memo	preferred		yes
+메시지	message	preferred		yes
+바게트	baguette	preferred		yes
+발사믹	balsamic	preferred		yes
+버터	butter	preferred		yes
+벨	bell	preferred		yes
+부스	booth	preferred		yes
+북	book	preferred		yes
+빼빼로데이	pepero day	preferred		yes
+사인	sign	preferred		yes
+샌드위치	sandwich	preferred		yes
+샐러드	salad	preferred		yes
+샤워	shower	preferred		yes
+서비스	service	preferred		yes
+서포트	support	preferred		yes
+선글라스	sunglasses	preferred		yes
+세븐일레븐	seven eleven	preferred		yes
+쇼핑	shopping	preferred		yes
+스마트폰	smartphone	preferred		yes
+스템	stem	preferred		yes
+스펀지	sponge	preferred		yes
+스프레드	spread	preferred		yes
+슬로우	slow	preferred		yes
+안	amélie	preferred		yes
+에피소드	episode	preferred		yes
+오디오	audio	preferred		yes
+온라인	online	preferred		yes
+와우	wow	preferred		yes
+와이프	wife	preferred		yes
+원데이	one-day	preferred		yes
+유럽	europe	preferred		yes
+유튜버	youtuber	preferred		yes
+유튜브	youtube	preferred		yes
+이미지	image	preferred		yes
+인스타	insta	preferred		yes
+인스타	instagram	preferred		yes
+인스타그램	instagram	preferred		yes
+인터넷	internet	preferred		yes
+자켓	jacket	preferred		yes
+치즈	cheese	preferred		yes
+컴퓨터	computer	preferred		yes
+코리아	korea	preferred		yes
+코타키나발루	kota kinabalu	preferred		yes
+쿠키	cookie	preferred		yes
+크리에이터	creator	preferred		yes
+클래스	class	preferred		yes
+타올	towel	preferred		yes
+택시	taxi	preferred		yes
+테이프	tape	preferred		yes
+템플스테이	temple stay	preferred		yes
+토플	toefl	preferred		yes
+튤립	tulip	preferred		yes
+파트타임	part-time	preferred		yes
+파티	party	preferred		yes
+팔로우	follow	preferred		yes
+팔로워	follower	preferred		yes
+팩맨	pac-man	preferred		yes
+페이스북	facebook	preferred		yes
+포커	poker	preferred		yes
+포켓몬	pokemon	preferred		yes
+푸드	food	preferred		yes
+프로필	profile	preferred		yes
+프리미엄	premium	preferred		yes
+피드백	feedback	preferred		yes
+피아노	piano	preferred		yes
+해킹	hacking	preferred		yes
+햄	ham	preferred		yes
+햄버거	hamburger	preferred		yes
+화이트보드	whiteboard	preferred		yes
