@@ -1,0 +1,197 @@
+native	target	decision	occurrences	preferred
+а4	a4	map	1	no
+айленд	island	map	1	no
+алди	aldi	map	1	no
+америка	america	map	2	no
+асаи	acai	map	3	no
+асай	açaí	map	1	no
+биг	big	map	4	no
+бизнес	business	map	2	no
+бокс	box	map	1	no
+боул	bowl	map	2	no
+бриз	breeze	map	1	no
+брюс	bruce	map	2	no
+бурдж	burj	map	1	no
+вау	wow	map	15	no
+вегас	vegas	map	1	no
+видео	video	map	1	no
+гавайи	hawaii	map	3	no
+гонолулу	honolulu	map	5	no
+гугл	google	map	1	no
+дарма	dharma	map	1	no
+дармамитра	dharma mittra	map	1	no
+джамба	jamba	map	2	no
+джинсы	jeans	map	2	no
+джюс	juice	map	2	no
+диагноз	diagnosis	map	1	no
+динозавр	dinosaur	map	1	no
+долма	dolma	map	1	no
+драгон	dragon	map	1	no
+драматик	dramatic	map	1	no
+дубай	dubai	map	1	no
+дуолинго	duolingo	map	1	no
+знала	znala	map	10	no
+инстаграм	instagram	map	1	no
+инструктор	instructor	map	1	no
+интервью	interview	map	2	no
+интернет	internet	map	1	no
+йог	yogi	map	1	no
+кауаи	kauaʻi	map	3	no
+кимоно	kimono	map	1	no
+кия	kiai	map	1	no
+клик	click	map	1	no
+ковид	covid	map	1	no
+колледж	college	map	1	no
+компьютер	computer	map	1	no
+комфорт	comfort	map	3	no
+кондиционер	conditioner	map	1	no
+лас	las	map	1	no
+майя	maya	map	2	no
+мандела	mandela	map	1	no
+мартин	martin	map	1	no
+мауи	maui	map	2	no
+миксер	mixer	map	1	no
+милк	milk	map	1	no
+мэйн	maine	map	1	no
+навигатор	navigator	map	1	no
+ной	noach	map	1	no
+ной	noah	map	1	no
+ноя	noach	map	1	no
+окей	okay	map	15	no
+орегон	oregon	map	1	no
+офис	office	map	1	no
+партнер	partner	map	2	no
+перу	perú	map	1	no
+пилатес	pilates	map	1	no
+питая	pitaya	map	1	no
+пластик	plastic	map	3	no
+проблем	problem	map	2	no
+протеин	protein	map	1	no
+процентов	percent	map	5	no
+процесс	process	map	6	no
+раммштайн	rammstein	map	1	no
+рокер	rocker	map	1	no
+сан	san	map	7	no
+севиче	ceviche	map	5	no
+скинни	skinny	map	2	no
+смартфон	smartphone	map	1	no
+смузи	smoothie	map	5	no
+спорт	sport	map	4	no
+стресс	stress	map	2	no
+супер	super	map	8	no
+тайгер	tiger	map	1	no
+термос	thermos	map	1	no
+технологий	technology	map	1	no
+тренер	trainer	map	1	no
+тхэквондо	taekwondo	map	8	no
+упс	oops	map	2	no
+фейсбук	facebook	map	3	no
+флорида	florida	map	1	no
+флоу	flow	map	1	no
+франциско	francisco	map	4	no
+фриланс	freelance	map	1	no
+хобби	hobby	map	6	no
+хосе	josé	map	2	no
+цент	cent	map	1	no
+эквадор	ecuador	map	1	no
+экскаватор	excavator	map	1	no
+эксклюзив	exclusive	map	1	no
+эксперимент	experiment	map	1	no
+ютуб	youtube	map	1	no
+а4	a4	preferred		yes
+айленд	island	preferred		yes
+алди	aldi	preferred		yes
+америка	america	preferred		yes
+асаи	acai	preferred		yes
+асай	açaí	preferred		yes
+биг	big	preferred		yes
+бизнес	business	preferred		yes
+бокс	box	preferred		yes
+боул	bowl	preferred		yes
+бриз	breeze	preferred		yes
+брюс	bruce	preferred		yes
+бурдж	burj	preferred		yes
+вау	wow	preferred		yes
+вегас	vegas	preferred		yes
+видео	video	preferred		yes
+гавайи	hawaii	preferred		yes
+гонолулу	honolulu	preferred		yes
+гугл	google	preferred		yes
+денсинг денсинг	dancing dancing	preferred		yes
+джамба	jamba	preferred		yes
+джинсы	jeans	preferred		yes
+джюс	juice	preferred		yes
+диагноз	diagnosis	preferred		yes
+динозавр	dinosaur	preferred		yes
+долма	dolma	preferred		yes
+драгон	dragon	preferred		yes
+драматик	dramatic	preferred		yes
+дубай	dubai	preferred		yes
+дуолинго	duolingo	preferred		yes
+знала	znala	preferred		yes
+инстаграм	instagram	preferred		yes
+инстаграм гугл	instagram google	preferred		yes
+инструктор	instructor	preferred		yes
+интернет	internet	preferred		yes
+йог	yogi	preferred		yes
+кауаи	kauaʻi	preferred		yes
+кимоно	kimono	preferred		yes
+кия	kiai	preferred		yes
+класс	class	preferred		yes
+клик	click	preferred		yes
+ковид	covid	preferred		yes
+колледж	college	preferred		yes
+компьютер	computer	preferred		yes
+комфорт	comfort	preferred		yes
+кондиционер	conditioner	preferred		yes
+лас	las	preferred		yes
+майя	maya	preferred		yes
+мандела	mandela	preferred		yes
+мартин	martin	preferred		yes
+мауи	maui	preferred		yes
+миксер	mixer	preferred		yes
+милк	milk	preferred		yes
+мэйн	maine	preferred		yes
+навигатор	navigator	preferred		yes
+ной	noach	preferred		yes
+ной	noah	preferred		yes
+окей	okay	preferred		yes
+орегон	oregon	preferred		yes
+офис	office	preferred		yes
+партнер	partner	preferred		yes
+перу	perú	preferred		yes
+пилатес	pilates	preferred		yes
+питая	pitaya	preferred		yes
+пластик	plastic	preferred		yes
+проблем	problem	preferred		yes
+протеин	protein	preferred		yes
+процентов	percent	preferred		yes
+процесс	process	preferred		yes
+раммштайн	rammstein	preferred		yes
+рокер	rocker	preferred		yes
+сан	san	preferred		yes
+севиче	ceviche	preferred		yes
+скинни	skinny	preferred		yes
+смартфон	smartphone	preferred		yes
+смузи	smoothie	preferred		yes
+спорт	sport	preferred		yes
+стресс	stress	preferred		yes
+супер	super	preferred		yes
+тайгер	tiger	preferred		yes
+термос	thermos	preferred		yes
+тренер	trainer	preferred		yes
+тхэквондо	taekwondo	preferred		yes
+упс	oops	preferred		yes
+фейсбук	facebook	preferred		yes
+флорида	florida	preferred		yes
+флоу	flow	preferred		yes
+франциско	francisco	preferred		yes
+фриланс	freelance	preferred		yes
+хобби	hobby	preferred		yes
+хосе	josé	preferred		yes
+цент	cent	preferred		yes
+эквадор	ecuador	preferred		yes
+экскаватор	excavator	preferred		yes
+эксклюзив	exclusive	preferred		yes
+эксперимент	experiment	preferred		yes
+ютуб	youtube	preferred		yes

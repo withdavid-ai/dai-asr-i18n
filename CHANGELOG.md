@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Pair normalization transliterates again (normalization policy `dai-asr-i18n-normalization-v11` → `v12`). A
+  loanword the model writes in a different script from the reference ("computer" against "कंप्यूटर") takes the
+  reference's spelling of it and counts as correct, in hi, mr, bn, ta, te, ar, ko, ru, ja and th. Scores in those
+  languages are not comparable with 2.1.0 and 2.2.0.
+  - The maps hold only the loanwords of the benchmark's public references (v1 public, its replacement clips and
+    v2 public), each one reviewed by QA: 4,172 loanword rows, 9 native-word guards and 3,922 preferred
+    spellings. A loanword they do not hold is not matched.
+  - A native spelling with several targets matches each of them (Tamil சீட் is "cheat" and "seat"; Hindi ऑफ़
+    is "of" and "off"). Which class it is put in no longer depends on the file's row order.
+  - The `v1` normalizer is unchanged: it has no pair steps.
 - MAI-Transcribe-2.5: the `mai-transcribe-2.5` backend, the `mai-transcribe-2.5` run profile and the
   `mai_transcribe_25` catalog entry. It calls Azure Speech's transcribe API (api-version 2025-10-15) with
   enhanced mode on model `MAI-Transcribe-2.5`, the clip's language as its locale (Tagalog as `fil`), speaker

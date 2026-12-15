@@ -1,0 +1,615 @@
+native	target	decision	occurrences	preferred
+アイルランド	ireland	map	2	no
+アジア	asia	map	1	no
+アップ	up	map	1	no
+アップルパイ	apple pie	map	1	no
+アドベントカレンダー	advent calendar	map	1	no
+アナウンサー	announcer	map	1	yes
+アパート	apartment	map	1	yes
+アフリカ	áfrica	map	1	no
+アプリ	app	map	7	no
+アボカド	avocado	map	7	no
+アメリカ	america	map	16	no
+アメリカンカントリー	american country	map	1	no
+アラビック	arabic	map	1	no
+アリゾナ	arizona	map	1	no
+アルコール	alcohol	map	2	no
+アルバイト	arbeit	map	1	no
+アーティスト	artist	map	1	no
+アーリーアメリカン	early american	map	1	no
+イタリア	italia	map	1	no
+イベント	event	map	5	no
+イメージ	image	map	5	no
+イヤホンヘッドフォンヘッドフォン	earphone headphone headphone	map	1	no
+インターナショナル	international	map	1	no
+インターネット	internet	map	7	no
+インテリジェンススコア	intelligence score	map	1	no
+イーロンマスク	elon musk	map	1	no
+ウェイト	weight	map	1	no
+ウェイトトレーニング	weight training	map	1	no
+ウエスタンブーツ	western boots	map	2	no
+ウォーキング	walking	map	2	no
+ウッディ	woody	map	1	no
+エコノミークラス	economy class	map	2	no
+エジソン	edison	map	2	no
+エピソード	episode	map	1	no
+エンジョイ	enjoy	map	1	no
+エンターテイメント	entertainment	map	1	no
+オフ	off	map	5	no
+オフ	on/off	map	5	no
+オン	on	map	5	no
+オンライン	online	map	6	no
+オーディオ	audio	map	1	no
+オーナメント	ornament	map	1	no
+オーナー	owner	map	1	no
+オーバーツーリズム	overtourism	map	1	no
+オーライ	all right	map	2	no
+カウントダウン	countdown	map	1	no
+カサブランカダンディー	casablanca dandy	map	1	no
+カップル	couple	map	1	no
+カメラ	camera	map	13	no
+カリフォルニア	california	map	1	no
+カルマ	karma	map	1	no
+カレ		native_block		no
+カレー	curry	map	7	no
+カレールー	curry roux	map	2	yes
+カロリー	calorie	map	2	no
+カロリーゼロ	calorie zero	map	1	no
+カントリー	country	map	3	no
+カンボジア	cambodia	map	1	no
+キッチン	kitchen	map	1	no
+キット	kit	map	1	no
+キャンピングカー	camping car	map	1	no
+キャンプ	camp	map	6	no
+キープ	keep	map	2	no
+クオリティ	quality	map	1	no
+クッキー	cookie	map	1	no
+クリスマス	christmas	map	19	no
+クリスマスシーズン	christmas season	map	1	no
+クリスマスソング	christmas song	map	2	no
+クリスマスバージョン	christmas version	map	2	no
+クリスマスマーケット	christmas market	map	1	no
+クリーム	cream	map	1	no
+クルーズ	cruise	map	1	no
+クレジットカード	credit card	map	1	no
+グミ	gummi	map	2	no
+ケミストリー	chemistry	map	1	no
+ケーキ	cake	map	1	no
+ケース	case	map	1	no
+ゲーム	game	map	4	no
+ゲームゲーム	game game	map	1	no
+ココア	cocoa	map	1	no
+コマーシャル	commercial	map	1	no
+コミュニケーション	communication	map	8	no
+コミュニティプール	community pool	map	1	no
+コロッケ	croquette	map	1	no
+コロナ	corona	map	3	no
+コロラド	colorado	map	1	no
+コンセント	concentric plug	map	1	yes
+コンテンツ	contents	map	1	no
+コントロール	control	map	1	no
+コンドミニアム	condominium	map	1	no
+コンピューター	computer	map	1	no
+コーヒー	coffee	map	1	no
+コーヒーショップ	coffee shop	map	1	no
+サイズ	size	map	4	no
+サイト	site	map	3	no
+サッカー	soccer	map	15	no
+サッカーチーム	soccer team	map	1	no
+サッカーボール	soccer ball	map	1	no
+サプライズ	surprise	map	2	no
+サンクスギビング	thanksgiving	map	1	no
+サークル	circle	map	1	no
+サービス	service	map	2	no
+シェフ	chef	map	1	no
+システム	system	map	3	no
+シチュエーション	situation	map	1	no
+シティ	city	map	1	no
+シャットダウン	shutdown	map	1	no
+シャツ	shirt	map	1	no
+ショック	shock	map	1	no
+ショッピング	shopping	map	1	no
+ショッピングモール	shopping mall	map	1	no
+シンプル	simple	map	1	no
+シーズン	season	map	3	no
+シート	seat	map	2	no
+ジム	gym	map	8	no
+ジャケット	jacket	map	2	no
+ジャン	jumper	map	2	no
+ジャンル	genre	map	2	no
+スイカ	suica	map	1	no
+スイッチ	switch	map	1	no
+スケジュール	schedule	map	1	no
+スタッフ	staff	map	1	no
+ステージ	stage	map	1	no
+ストッパー	stopper	map	2	no
+ストップ	stop	map	2	no
+ストレス	stress	map	5	no
+ストレスゼロ	stress zero	map	1	no
+ストレッチ	stretch	map	1	no
+ストーリー	story	map	1	no
+スパイス	spice	map	2	no
+スピード	speed	map	1	no
+スペイン	espanha	map	3	no
+スペース	space	map	1	no
+スポーツ	sports	map	4	no
+スマホ	smartphone	map	13	yes
+スマートホーム	smart home	map	1	no
+スーツ	suits	map	1	no
+セキュリティ	security	map	1	no
+セダンタイプ	sedan type	map	1	no
+セット	set	map	1	no
+セミナー	seminar	map	1	no
+セーター	sweater	map	1	no
+ゼロ	zero	map	3	no
+ソーシャルディスタンス	social distance	map	1	no
+タイ	thai	map	2	no
+タイプ	type	map	7	no
+タイマー	timer	map	1	no
+タイミング	timing	map	8	no
+タクシー	taxi	map	2	no
+タスク	task	map	1	no
+タッチ	touch	map	1	no
+ダイエット	diet	map	2	no
+ダブル	double	map	1	no
+ダンス	dance	map	5	no
+ダンスクラス	dance class	map	3	no
+ダース	dozen	map	2	no
+チェック	check	map	1	no
+チキン	chicken	map	2	no
+チャーハン	chǎofàn	map	1	no
+チョコレート	chocolate	map	2	no
+チーム	team	map	1	no
+ツイッターエックス	twitter x	map	1	no
+ツーリング	touring	map	1	no
+ツール	tool	map	3	no
+テクニック	technique	map	1	no
+テスト	test	map	10	no
+テフロン	teflon	map	1	no
+テレビ	television	map	5	no
+テント	tent	map	1	no
+テーブル	table	map	6	no
+ディスカッション	discussion	map	1	no
+デジタル	digital	map	1	no
+デメリット	demerit	map	1	no
+デュオリンゴ	duolingo	map	2	no
+データ	data	map	1	no
+トピック	topic	map	2	no
+トライ	try	map	1	no
+トラブル	trouble	map	2	no
+トランプ	trump	map	1	no
+トレードマーク	trademark	map	1	no
+トレーニング	training	map	2	no
+ドア	door	map	1	no
+ドッグフード	dog food	map	1	no
+ドライフルーツ	dry fruit	map	1	no
+ドラマ	drama	map	5	no
+ドル	dollar	map	3	no
+ニッチ	niche	map	1	no
+ニュージーランド	new zealand	map	1	no
+ニュース	news	map	5	no
+ニューヨーク	new york	map	2	no
+ネス	ness	map	1	no
+ネッシー	nessie	map	1	no
+ネット	net	map	4	no
+ノースキャロライナ	north carolina	map	1	no
+ハイキング	hiking	map	5	no
+ハイキンググッズ	hiking goods	map	1	no
+ハワイ	hawaii	map	3	no
+ハンバーガー	hamburger	map	1	no
+ハードル	hurdle	map	1	no
+バイク	bike	map	2	no
+バックグラウンド	background	map	1	no
+バックパック	backpack	map	1	no
+バッチ	badge	map	1	no
+バランス	balance	map	1	no
+バリアフリー	barrier-free	map	1	no
+バー	bar	map	1	no
+バームクーヘン	baumkuchen	map	4	no
+パイン	pine	map	1	no
+パウンドケーキ	pound cake	map	3	no
+パク		native_block		no
+パスタ	pasta	map	2	no
+パソコン	personal computer	map	1	no
+パタン		native_block		no
+パターン	pattern	map	4	no
+パック	pack	map	3	no
+パフォーマンス	performance	map	4	yes
+パンドケーキ	pound cake	map	1	no
+パーク	park	map	1	no
+パーティー	party	map	4	no
+ビタミン	vitamin	map	1	no
+ビール	bier	map	1	no
+ピクニック	picnic	map	1	no
+ピース	piece	map	1	no
+ファーマーズマーケット	farmers' market	map	1	no
+フィッティング	fitting	map	1	no
+フィラメント	filament	map	1	no
+フィロソフィー	philosophy	map	1	no
+フォルダー	folder	map	1	no
+フォーカス	focus	map	1	no
+フライパン	frying pan	map	2	no
+フランスパン	french bread	map	5	no
+フリーコンサート	free concert	map	1	no
+フリーマーケット	flea market	map	1	no
+ブランド	brand	map	1	no
+ブログ	blog	map	1	no
+プラス	plus	map	1	no
+プレイリスト	playlist	map	1	no
+プレゼント	present	map	4	no
+プレーン	plain	map	2	no
+プロ	pro	map	6	no
+プロテイン	protein	map	1	no
+プロフェッショナル	professional	map	2	no
+プール	pool	map	1	no
+ヘッドフォン	headphone	map	2	no
+ベッド	bed	map	1	no
+ベーカリー	bakery	map	1	no
+ペット	pet	map	5	no
+ペパーミント	peppermint	map	1	no
+ペース	pace	map	1	no
+ペースト	paste	map	1	no
+ホットココア	hot cocoa	map	1	no
+ホットワイン	hot wine	map	1	no
+ホテル	hotel	map	5	no
+ホテルチェックイン	hotel check-in	map	1	no
+ホリデー	holiday	map	4	no
+ホームステイ	homestay	map	1	no
+ホームセンター	home center	map	1	no
+ボックス	box	map	1	no
+ボーカル	vocal	map	1	no
+ポイント	point	map	1	no
+ポジティブ	positive	map	3	no
+ポッドキャスト	podcast	map	5	no
+ポップ	pop	map	1	no
+マイナス	minus	map	1	no
+マグカップ	mug cup	map	1	no
+マック	mac	map	1	no
+マックス	max	map	1	no
+ミャンマー	myanmar	map	1	no
+ミルクレープ	mille crêpe	map	1	no
+ミルワーム	mealworm	map	2	no
+ミートアップ	meetup	map	1	no
+ミートローフ	meatloaf	map	1	no
+ムーブ	move	map	1	no
+メキシコ	méxico	map	2	no
+メジャー	major	map	2	no
+メッセージ	message	map	1	no
+メリット	merit	map	2	no
+メリットデメリット	merit demerit	map	1	no
+メロディー	melody	map	1	no
+メンタル	mental	map	1	no
+メンテナンス	maintenance	map	1	no
+メーター	meter	map	5	no
+モチベーション	motivation	map	24	no
+モチベーションキープ	motivation keep	map	1	no
+モンブラン	mont blanc	map	1	no
+モード	mode	map	2	no
+モール	mall	map	2	no
+ライトアップ	light up	map	2	no
+ラジオ	radio	map	1	no
+ラテン	latin	map	2	no
+ランチ	lunch	map	1	no
+リスト	list	map	1	no
+リフレッシュ	refresh	map	1	no
+リモートワーク	remote work	map	1	no
+リラックス	relax	map	2	no
+レシピ	recipe	map	2	no
+レストラン	restaurant	map	2	no
+レッスン	lesson	map	2	no
+レパートリー	repertoire	map	1	no
+レビュー	review	map	5	no
+レベル	level	map	1	no
+ロケット	rocket	map	3	no
+ロサンゼルス	los angeles	map	1	no
+ロシア	rossiya	map	1	no
+ロジカル	logical	map	1	no
+ロッジ	lodge	map	2	no
+ローカル	local	map	2	no
+ロードショー	roadshow	map	3	no
+ワンチャン	one chance	map	1	no
+ワンデーチケット	one-day ticket	map	1	no
+ワークアウト	workout	map	1	no
+ワーム	worm	map	1	no
+アイルランド	ireland	preferred		yes
+アジア	asia	preferred		yes
+アップ	up	preferred		yes
+アップルパイ	apple pie	preferred		yes
+アドベントカレンダー	advent calendar	preferred		yes
+アナウンサー	announcer	preferred		yes
+アフリカ	áfrica	preferred		yes
+アプリ	app	preferred		yes
+アボカド	avocado	preferred		yes
+アメリカ	america	preferred		yes
+アメリカンカントリー	american country	preferred		yes
+アラビック	arabic	preferred		yes
+アリゾナ	arizona	preferred		yes
+アルコール	alcohol	preferred		yes
+アルバイト	arbeit	preferred		yes
+アーティスト	artist	preferred		yes
+アーリーアメリカン	early american	preferred		yes
+イタリア	italia	preferred		yes
+イベント	event	preferred		yes
+イメージ	image	preferred		yes
+イヤホンヘッドフォンヘッドフォン	earphone headphone headphone	preferred		yes
+インターナショナル	international	preferred		yes
+インターネット	internet	preferred		yes
+インテリジェンススコア	intelligence score	preferred		yes
+イーロンマスク	elon musk	preferred		yes
+ウェイト	weight	preferred		yes
+ウェイトトレーニング	weight training	preferred		yes
+ウエスタンブーツ	western boots	preferred		yes
+ウォーキング	walking	preferred		yes
+ウッディ	woody	preferred		yes
+エコノミークラス	economy class	preferred		yes
+エジソン	edison	preferred		yes
+エピソード	episode	preferred		yes
+エンジョイ	enjoy	preferred		yes
+エンターテイメント	entertainment	preferred		yes
+オフ	off	preferred		yes
+オフ	on/off	preferred		yes
+オン	on	preferred		yes
+オンライン	online	preferred		yes
+オーディオ	audio	preferred		yes
+オーナメント	ornament	preferred		yes
+オーナー	owner	preferred		yes
+オーバーツーリズム	overtourism	preferred		yes
+オーライ	all right	preferred		yes
+カウントダウン	countdown	preferred		yes
+カサブランカダンディー	casablanca dandy	preferred		yes
+カップル	couple	preferred		yes
+カメラ	camera	preferred		yes
+カリフォルニア	california	preferred		yes
+カルマ	karma	preferred		yes
+カレー	curry	preferred		yes
+カレールー	curry roux	preferred		yes
+カロリー	calorie	preferred		yes
+カロリーゼロ	calorie zero	preferred		yes
+カントリー	country	preferred		yes
+カンボジア	cambodia	preferred		yes
+キッチン	kitchen	preferred		yes
+キット	kit	preferred		yes
+キャンピングカー	camping car	preferred		yes
+キャンプ	camp	preferred		yes
+キープ	keep	preferred		yes
+クオリティ	quality	preferred		yes
+クッキー	cookie	preferred		yes
+クリスマス	christmas	preferred		yes
+クリスマスシーズン	christmas season	preferred		yes
+クリスマスソング	christmas song	preferred		yes
+クリスマスバージョン	christmas version	preferred		yes
+クリスマスマーケット	christmas market	preferred		yes
+クリーム	cream	preferred		yes
+クルーズ	cruise	preferred		yes
+クレジットカード	credit card	preferred		yes
+グミ	gummi	preferred		yes
+ケミストリー	chemistry	preferred		yes
+ケーキ	cake	preferred		yes
+ケース	case	preferred		yes
+ゲーム	game	preferred		yes
+ゲームゲーム	game game	preferred		yes
+ココア	cocoa	preferred		yes
+コマーシャル	commercial	preferred		yes
+コミュニケーション	communication	preferred		yes
+コミュニティプール	community pool	preferred		yes
+コロッケ	croquette	preferred		yes
+コロナ	corona	preferred		yes
+コロラド	colorado	preferred		yes
+コンセント	concentric plug	preferred		yes
+コンテンツ	contents	preferred		yes
+コントロール	control	preferred		yes
+コンドミニアム	condominium	preferred		yes
+コンピューター	computer	preferred		yes
+コーヒー	coffee	preferred		yes
+コーヒーショップ	coffee shop	preferred		yes
+サイズ	size	preferred		yes
+サイト	site	preferred		yes
+サッカー	soccer	preferred		yes
+サッカーチーム	soccer team	preferred		yes
+サッカーボール	soccer ball	preferred		yes
+サプライズ	surprise	preferred		yes
+サンクスギビング	thanksgiving	preferred		yes
+サークル	circle	preferred		yes
+サービス	service	preferred		yes
+シェフ	chef	preferred		yes
+システム	system	preferred		yes
+シチュエーション	situation	preferred		yes
+シティ	city	preferred		yes
+シャットダウン	shutdown	preferred		yes
+シャツ	shirt	preferred		yes
+ショック	shock	preferred		yes
+ショッピング	shopping	preferred		yes
+ショッピングモール	shopping mall	preferred		yes
+シンプル	simple	preferred		yes
+シーズン	season	preferred		yes
+シート	seat	preferred		yes
+ジム	gym	preferred		yes
+ジャケット	jacket	preferred		yes
+ジャンル	genre	preferred		yes
+スイカ	suica	preferred		yes
+スイッチ	switch	preferred		yes
+スケジュール	schedule	preferred		yes
+スタッフ	staff	preferred		yes
+ステージ	stage	preferred		yes
+ストッパー	stopper	preferred		yes
+ストップ	stop	preferred		yes
+ストレス	stress	preferred		yes
+ストレスゼロ	stress zero	preferred		yes
+ストレッチ	stretch	preferred		yes
+ストーリー	story	preferred		yes
+スパイス	spice	preferred		yes
+スピード	speed	preferred		yes
+スペイン	espanha	preferred		yes
+スペース	space	preferred		yes
+スポーツ	sports	preferred		yes
+スマートホーム	smart home	preferred		yes
+スーツ	suits	preferred		yes
+セキュリティ	security	preferred		yes
+セダンタイプ	sedan type	preferred		yes
+セット	set	preferred		yes
+セミナー	seminar	preferred		yes
+セーター	sweater	preferred		yes
+ゼロ	zero	preferred		yes
+ソーシャルディスタンス	social distance	preferred		yes
+タイ	thai	preferred		yes
+タイプ	type	preferred		yes
+タイマー	timer	preferred		yes
+タイミング	timing	preferred		yes
+タクシー	taxi	preferred		yes
+タスク	task	preferred		yes
+タッチ	touch	preferred		yes
+ダイエット	diet	preferred		yes
+ダブル	double	preferred		yes
+ダンス	dance	preferred		yes
+ダンスクラス	dance class	preferred		yes
+ダース	dozen	preferred		yes
+チェック	check	preferred		yes
+チキン	chicken	preferred		yes
+チャーハン	chǎofàn	preferred		yes
+チョコレート	chocolate	preferred		yes
+チーム	team	preferred		yes
+ツイッターエックス	twitter x	preferred		yes
+ツーリング	touring	preferred		yes
+ツール	tool	preferred		yes
+テクニック	technique	preferred		yes
+テスト	test	preferred		yes
+テフロン	teflon	preferred		yes
+テレビ	television	preferred		yes
+テント	tent	preferred		yes
+テーブル	table	preferred		yes
+ディスカッション	discussion	preferred		yes
+デジタル	digital	preferred		yes
+デメリット	demerit	preferred		yes
+デュオリンゴ	duolingo	preferred		yes
+データ	data	preferred		yes
+トピック	topic	preferred		yes
+トライ	try	preferred		yes
+トラブル	trouble	preferred		yes
+トランプ	trump	preferred		yes
+トレードマーク	trademark	preferred		yes
+トレーニング	training	preferred		yes
+ドア	door	preferred		yes
+ドッグフード	dog food	preferred		yes
+ドライフルーツ	dry fruit	preferred		yes
+ドラマ	drama	preferred		yes
+ドル	dollar	preferred		yes
+ニッチ	niche	preferred		yes
+ニュージーランド	new zealand	preferred		yes
+ニュース	news	preferred		yes
+ニューヨーク	new york	preferred		yes
+ネス	ness	preferred		yes
+ネッシー	nessie	preferred		yes
+ネット	net	preferred		yes
+ノースキャロライナ	north carolina	preferred		yes
+ハイキング	hiking	preferred		yes
+ハイキンググッズ	hiking goods	preferred		yes
+ハワイ	hawaii	preferred		yes
+ハンバーガー	hamburger	preferred		yes
+ハードル	hurdle	preferred		yes
+バイク	bike	preferred		yes
+バックグラウンド	background	preferred		yes
+バックパック	backpack	preferred		yes
+バランス	balance	preferred		yes
+バリアフリー	barrier-free	preferred		yes
+バー	bar	preferred		yes
+バームクーヘン	baumkuchen	preferred		yes
+パイン	pine	preferred		yes
+パウンドケーキ	pound cake	preferred		yes
+パスタ	pasta	preferred		yes
+パソコン	personal computer	preferred		yes
+パターン	pattern	preferred		yes
+パック	pack	preferred		yes
+パフォーマンス	performance	preferred		yes
+パーク	park	preferred		yes
+パーティー	party	preferred		yes
+ビタミン	vitamin	preferred		yes
+ビール	bier	preferred		yes
+ピクニック	picnic	preferred		yes
+ピース	piece	preferred		yes
+ファーマーズマーケット	farmers' market	preferred		yes
+フィッティング	fitting	preferred		yes
+フィラメント	filament	preferred		yes
+フィロソフィー	philosophy	preferred		yes
+フォルダー	folder	preferred		yes
+フォーカス	focus	preferred		yes
+フライパン	frying pan	preferred		yes
+フランスパン	french bread	preferred		yes
+フリーコンサート	free concert	preferred		yes
+フリーマーケット	flea market	preferred		yes
+ブランド	brand	preferred		yes
+ブログ	blog	preferred		yes
+プラス	plus	preferred		yes
+プレイリスト	playlist	preferred		yes
+プレゼント	present	preferred		yes
+プレーン	plain	preferred		yes
+プロ	pro	preferred		yes
+プロテイン	protein	preferred		yes
+プロフェッショナル	professional	preferred		yes
+プール	pool	preferred		yes
+ヘッドフォン	headphone	preferred		yes
+ベッド	bed	preferred		yes
+ベーカリー	bakery	preferred		yes
+ペット	pet	preferred		yes
+ペパーミント	peppermint	preferred		yes
+ペース	pace	preferred		yes
+ペースト	paste	preferred		yes
+ホットココア	hot cocoa	preferred		yes
+ホットワイン	hot wine	preferred		yes
+ホテル	hotel	preferred		yes
+ホテルチェックイン	hotel check-in	preferred		yes
+ホリデー	holiday	preferred		yes
+ホームステイ	homestay	preferred		yes
+ホームセンター	home center	preferred		yes
+ボックス	box	preferred		yes
+ボーカル	vocal	preferred		yes
+ポイント	point	preferred		yes
+ポジティブ	positive	preferred		yes
+ポッドキャスト	podcast	preferred		yes
+ポップ	pop	preferred		yes
+マイナス	minus	preferred		yes
+マグカップ	mug cup	preferred		yes
+マック	mac	preferred		yes
+マックス	max	preferred		yes
+ミャンマー	myanmar	preferred		yes
+ミルクレープ	mille crêpe	preferred		yes
+ミートアップ	meetup	preferred		yes
+ミートローフ	meatloaf	preferred		yes
+ムーブ	move	preferred		yes
+メキシコ	méxico	preferred		yes
+メジャー	major	preferred		yes
+メッセージ	message	preferred		yes
+メリット	merit	preferred		yes
+メリットデメリット	merit demerit	preferred		yes
+メロディー	melody	preferred		yes
+メンタル	mental	preferred		yes
+メンテナンス	maintenance	preferred		yes
+メーター	meter	preferred		yes
+モチベーション	motivation	preferred		yes
+モチベーションキープ	motivation keep	preferred		yes
+モンブラン	mont blanc	preferred		yes
+モード	mode	preferred		yes
+モール	mall	preferred		yes
+ライトアップ	light up	preferred		yes
+ラジオ	radio	preferred		yes
+ラテン	latin	preferred		yes
+ランチ	lunch	preferred		yes
+リスト	list	preferred		yes
+リフレッシュ	refresh	preferred		yes
+リモートワーク	remote work	preferred		yes
+リラックス	relax	preferred		yes
+レシピ	recipe	preferred		yes
+レストラン	restaurant	preferred		yes
+レッスン	lesson	preferred		yes
+レパートリー	repertoire	preferred		yes
+レビュー	review	preferred		yes
+レベル	level	preferred		yes
+ロケット	rocket	preferred		yes
+ロサンゼルス	los angeles	preferred		yes
+ロシア	rossiya	preferred		yes
+ロジカル	logical	preferred		yes
+ロッジ	lodge	preferred		yes
+ローカル	local	preferred		yes
+ロードショー	roadshow	preferred		yes
+ワンデーチケット	one-day ticket	preferred		yes
+ワークアウト	workout	preferred		yes
+ワーム	worm	preferred		yes

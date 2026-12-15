@@ -93,7 +93,8 @@ def canonical_profile(profile: str) -> NormalizationProfile:
 class LanguageNormalizer(TextNormalizer):
     """Shared cleanup around one language transform, with every parenthetical and its contents removed.
 
-    This is the per-language normalization the benchmark pipeline builds on.
+    This is the per-language normalization the benchmark pipeline builds on. The transliteration maps name
+    their classes with it (:func:`dai_asr_i18n.normalization.transliteration_maps.latin_class`).
     """
 
     def __init__(
@@ -197,7 +198,7 @@ def normalize_pair(
     """Normalize a reference and a hypothesis together, as scoring reads them.
 
     The reference is exactly ``normalize(reference)``. Under ``dai_asr_i18n`` the hypothesis may also take the
-    reference's spelling where a pair step allows it (apostrophes in de, tl and tr); the
+    reference's spelling where a pair step allows it (transliteration; apostrophes in de, tl and tr); the
     rewrites are returned. Under ``whisper_baseline``, and under ``version="v1"`` (which has no pair steps),
     both sides are normalized on their own.
     """

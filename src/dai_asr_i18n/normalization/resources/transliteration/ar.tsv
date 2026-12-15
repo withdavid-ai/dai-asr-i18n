@@ -1,0 +1,101 @@
+native	target	decision	occurrences	preferred
+ادوار	devoir	map	1	no
+افريقيا	africa	map	1	no
+الالبوم	album	map	5	no
+البوم	album	map	1	no
+امريكا	america	map	3	no
+اوروبا	europe	map	1	no
+اوكي	okay	map	39	no
+اوميغا	omega	map	1	no
+اوه	oh	map	3	no
+بابجي	pubg	map	1	no
+باسمع	basma	map	8	no
+باكستان	pakistan	map	1	no
+برافو	bravo	map	4	no
+بلايستيشن	playstation	map	1	no
+بنجال	bengali	map	1	no
+بولينج	bowling	map	1	no
+بيتزا	pizza	map	3	no
+ترامبولين	trampoline	map	1	no
+ترانزيت	transit	map	1	no
+تكنولوجيا	technology	map	1	no
+تلفزيون	television	map	3	no
+تليفون	telephone	map	2	no
+جروب	group	map	1	no
+جروبات	groups	map	2	no
+دكتور	doctor	map	7	no
+رومانسية	romantic	map	2	no
+ريت	rate	map	3	no
+شفت	shift	map	8	no
+شكسبير	shakespeare	map	1	no
+فانتازيا	fantasy	map	1	no
+فوبيا	phobia	map	1	no
+فيديو	video	map	1	no
+فيلم	film	map	1	no
+كالوري	calorie	map	2	no
+كانون	canon	map	2	no
+كمبيوتر	computer	map	2	no
+كندا	canada	map	1	no
+كورس	course	map	1	no
+كوميدي	comedy	map	3	no
+كوميديا	comedy	map	1	no
+كيكة	cake	map	1	no
+لاب	laptop	map	4	no
+لوتس	lotus	map	1	no
+مافيا	mafia	map	2	no
+مليونير	millionaire	map	1	no
+موبايل	mobile	map	1	no
+ميديا	media	map	1	no
+ميرسي	merci	map	3	no
+نجريسكو	negresco	map	1	no
+نيبال	nepāl	map	1	no
+نيوزيلندا	new zealand	map	1	no
+ادوار	devoir	preferred		yes
+افريقيا	africa	preferred		yes
+البوم	album	preferred		yes
+امريكا	america	preferred		yes
+اوروبا	europe	preferred		yes
+اوكي	okay	preferred		yes
+اوميغا	omega	preferred		yes
+اوه	oh	preferred		yes
+بابجي	pubg	preferred		yes
+باكستان	pakistan	preferred		yes
+برافو	bravo	preferred		yes
+بلايستيشن	playstation	preferred		yes
+بوستات	posts	preferred		yes
+بولينج	bowling	preferred		yes
+بيتزا	pizza	preferred		yes
+ترامبولين	trampoline	preferred		yes
+ترانزيت	transit	preferred		yes
+تكنولوجيا	technology	preferred		yes
+تلفزيون	television	preferred		yes
+تليفون	telephone	preferred		yes
+جروب	group	preferred		yes
+جروبات	groups	preferred		yes
+دكتور	doctor	preferred		yes
+رومانسية	romantic	preferred		yes
+ريت	rate	preferred		yes
+شفت	shift	preferred		yes
+شكسبير	shakespeare	preferred		yes
+فانتازيا	fantasy	preferred		yes
+فوبيا	phobia	preferred		yes
+فيديو	video	preferred		yes
+فيلم	film	preferred		yes
+كالوري	calorie	preferred		yes
+كانون	canon	preferred		yes
+كمبيوتر	computer	preferred		yes
+كندا	canada	preferred		yes
+كورس	course	preferred		yes
+كوميدي	comedy	preferred		yes
+كوميديا	comedy	preferred		yes
+كيكة	cake	preferred		yes
+لاب	laptop	preferred		yes
+لوتس	lotus	preferred		yes
+مافيا	mafia	preferred		yes
+مليونير	millionaire	preferred		yes
+موبايل	mobile	preferred		yes
+ميديا	media	preferred		yes
+ميرسي	merci	preferred		yes
+نجريسكو	negresco	preferred		yes
+نيبال	nepāl	preferred		yes
+نيوزيلندا	new zealand	preferred		yes
